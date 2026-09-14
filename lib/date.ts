@@ -43,6 +43,37 @@ export function getMonthRange(monthsAgo: number = 0): { start: string; end: stri
   return { start, end };
 }
 
+// Batas hari ini (00:00:00 sampai 24:00:00) di APP_TIMEZONE,
+// dikembalikan sebagai ISO string UTC supaya gampang dipake ke
+// filter Supabase (created_at gte/lt).
+export function getTodayRangeInTz(tz?: string): { startIso: string; endIso: string } {
+  const zone = tz ?? getTimezone();
+
+  const ymdFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: zone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const parts = ymdFmt.formatToParts(new Date());
+  const y = parts.find((p) => p.type === 'year')!.value;
+  const m = parts.find((p) => p.type === 'month')!.value;
+  const d = parts.find((p) => p.type === 'day')!.value;
+  const ymd = `${y}-${m}-${d}`;
+
+  // longOffset => "GMT+07:00" atau "GMT" untuk UTC.
+  const offsetFmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    timeZoneName: 'longOffset',
+  });
+  const offsetParts = offsetFmt.formatToParts(new Date());
+  const offset = offsetParts.find((p) => p.type === 'timeZoneName')?.value.replace(/^GMT/, '') ?? '+00:00';
+
+  const start = new Date(`${ymd}T00:00:00${offset}`);
+  const end = new Date(start.getTime() + 86400 * 1000);
+  return { startIso: start.toISOString(), endIso: end.toISOString() };
+}
+
 // n bulan terakhir termasuk bulan ini, urut dari paling lama ke paling baru.
 // Pakai Intl.DateTimeFormat('id-ID') supaya label singkat kayak 'Sep', 'Okt'.
 export function getLastNMonths(n: number): { key: string; label: string; start: string; end: string }[] {

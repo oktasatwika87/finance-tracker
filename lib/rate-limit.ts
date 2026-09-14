@@ -1,0 +1,85 @@
+import { createClient } from '@/lib/supabase/server';
+import { getTodayRangeInTz } from '@/lib/date';
+import type { Insight } from '@/types';
+
+export type CheckInsightRateLimitResult =
+  | { allowed: true }
+  | { allowed: false; cached: true; insight: Insight }
+  | { allowed: false; cached: false; reason: 'daily_cap' };
+
+// Rate limit dua lapis buat endpoint generate insight:
+// 1. Cooldown 24 jam: kalau insight terakhir < 24 jam lalu DAN gak ada
+//    transaksi baru sejak insight itu, return cached (pakai insight lama).
+//    Kalau 24 jam udah lewat ATAU ada transaksi baru, izinin regenerate.
+// 2. Daily cap 3: berapa pun kondisi cooldown, kalau hari ini (di APP_TIMEZONE)
+//    user udah punya >= 3 insight, tolak.
+//
+// Dicek semua di server, gak percaya flag apapun dari client.
+export async function checkInsightRateLimit(
+  userId: string
+): Promise<CheckInsightRateLimitResult> {
+  const supabase = await createClient();
+
+  // 1. Ambil insight terakhir user.
+  const { data: latestInsight, error: latestError } = await supabase
+    .from('insights')
+    .select('id, user_id, content, model, prompt_version, period_start, period_end, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (latestError) {
+    throw new Error(`Gagal query insight terakhir: ${latestError.message}`);
+  }
+
+  if (latestInsight) {
+    const insightTs = new Date(latestInsight.created_at).getTime();
+    const twentyFourHoursAgoMs = Date.now() - 24 * 60 * 60 * 1000;
+    const within24h = insightTs > twentyFourHoursAgoMs;
+
+    // Apakah ada transaksi yang lebih baru dari insight ini?
+    const { data: latestTx, error: txError } = await supabase
+      .from('transactions')
+      .select('created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (txError) {
+      throw new Error(`Gagal query transaksi terakhir: ${txError.message}`);
+    }
+
+    const noNewTxSinceInsight =
+      !latestTx || latestTx.created_at <= latestInsight.created_at;
+
+    if (within24h && noNewTxSinceInsight) {
+      return {
+        allowed: false,
+        cached: true,
+        insight: latestInsight as Insight,
+      };
+    }
+  }
+
+  // 2. Daily cap: hitung baris insights user yang created_at-nya hari ini
+  // (di APP_TIMEZONE).
+  const { startIso, endIso } = getTodayRangeInTz();
+  const { count, error: countError } = await supabase
+    .from('insights')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .gte('created_at', startIso)
+    .lt('created_at', endIso);
+
+  if (countError) {
+    throw new Error(`Gagal hitung insight harian: ${countError.message}`);
+  }
+
+  if ((count ?? 0) >= 3) {
+    return { allowed: false, cached: false, reason: 'daily_cap' };
+  }
+
+  return { allowed: true };
+}
