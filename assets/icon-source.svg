@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Finance Tracker">
+  <!-- Icon putih polos, background di-composite di script biar bisa swap warna.
+       ViewBox 100x100, padding ~14 biar muat di safe-zone maskable (80%). -->
+  <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Tiga bar naik (income makin tinggi) -->
+    <rect x="18" y="60" width="12" height="22" rx="2" fill="#ffffff" stroke="none" />
+    <rect x="44" y="46" width="12" height="36" rx="2" fill="#ffffff" stroke="none" />
+    <rect x="70" y="28" width="12" height="54" rx="2" fill="#ffffff" stroke="none" />
+    <!-- Panah naik dari puncak bar pertama ke puncak bar ketiga -->
+    <path d="M20 50 L46 36 L72 22" />
+    <!-- Mata panah -->
+    <path d="M62 22 L72 22 L72 32" />
+  </g>
+</svg>

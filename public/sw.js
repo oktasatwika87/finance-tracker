@@ -1,0 +1,129 @@
+// Service worker untuk Finance Tracker. Strategi:
+// - Install: cache app shell (halaman utama + icon set).
+// - Activate: hapus cache lama.
+// - Fetch:
+//   * _next/static/* dan icon → cache-first (asset immutable).
+//   * Navigasi HTML → network-first, fallback cache, fallback terakhir ke /offline.
+//   * Lainnya → passthrough network.
+//
+// Catatan: SW ini gak ngecache response API (Supabase/Gemini) — data
+// realtime harus fresh, jadi biarin network handle.
+
+const CACHE_NAME = 'finance-tracker-v1';
+const APP_SHELL = [
+  '/',
+  '/dashboard',
+  '/transactions',
+  '/insights',
+  '/offline',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-512-maskable.png',
+  '/apple-touch-icon.png',
+  '/manifest.webmanifest',
+];
+
+const STATIC_DEST_PREFIXES = ['/_next/static/', '/icons/', '/apple-touch'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      // addAll: kalo salah satu 404, semuanya gagal. Pakai individual
+      // add() dengan fallback supaya partial failure gak blokir install.
+      Promise.all(
+        APP_SHELL.map((url) =>
+          cache.add(url).catch((err) => {
+            console.warn('[SW] skip cache:', url, err.message);
+          })
+        )
+      )
+    )
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+function isStaticAsset(url) {
+  return STATIC_DEST_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
+}
+
+function isNavigation(request) {
+  return (
+    request.mode === 'navigate' ||
+    (request.method === 'GET' && request.headers.get('accept')?.includes('text/html'))
+  );
+}
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+
+  // Gak intercept method non-GET (POST/PUT/DELETE ke API dll).
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+
+  // Gak intercept cross-origin — biarin browser handle (misal Google Fonts).
+  if (url.origin !== self.location.origin) return;
+
+  // Static asset: cache-first.
+  if (isStaticAsset(url)) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return response;
+          })
+          .catch(() => cached);
+      })
+    );
+    return;
+  }
+
+  // Navigasi: network-first, fallback cache, fallback /offline.
+  if (isNavigation(request)) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          const offline = await caches.match('/offline');
+          if (offline) return offline;
+          // Worst case: balikin response minimal biar gak stuck di pending.
+          return new Response('Offline', { status: 503, statusText: 'Offline' });
+        })
+    );
+    return;
+  }
+
+  // Default: passthrough.
+});
