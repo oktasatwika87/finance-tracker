@@ -1,5 +1,5 @@
 // Service worker untuk Finance Tracker. Strategi:
-// - Install: cache app shell (halaman utama + icon set).
+// - Install: cache static shell aja (offline fallback, manifest, icon).
 // - Activate: hapus cache lama.
 // - Fetch:
 //   * _next/static/* dan icon → cache-first (asset immutable).
@@ -8,19 +8,23 @@
 //
 // Catatan: SW ini gak ngecache response API (Supabase/Gemini) — data
 // realtime harus fresh, jadi biarin network handle.
+//
+// Precache sengaja HANYA static shell — bukan halaman aplikasi.
+// /dashboard, /transactions, /insights dilindungi auth; kalau
+// di-precache sebelum user login, fetch-nya bakal ke-redirect ke
+// /login dan yang ke-cache jadi konten halaman login, bukan
+// halaman aslinya. Route itu ke-cache natural lewat strategi
+// network-first pas user beneran buka setelah login.
 
 const CACHE_NAME = 'finance-tracker-v1';
 const APP_SHELL = [
   '/',
-  '/dashboard',
-  '/transactions',
-  '/insights',
   '/offline',
+  '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',
   '/apple-touch-icon.png',
-  '/manifest.webmanifest',
 ];
 
 const STATIC_DEST_PREFIXES = ['/_next/static/', '/icons/', '/apple-touch'];
@@ -28,8 +32,8 @@ const STATIC_DEST_PREFIXES = ['/_next/static/', '/icons/', '/apple-touch'];
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      // addAll: kalo salah satu 404, semuanya gagal. Pakai individual
-      // add() dengan fallback supaya partial failure gak blokir install.
+      // cache.add() (bukan addAll): kalo satu URL gagal, sisanya tetep
+      // ke-cache. addAll reject seluruhnya kalau ada satu non-2xx.
       Promise.all(
         APP_SHELL.map((url) =>
           cache.add(url).catch((err) => {
