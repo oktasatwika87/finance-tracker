@@ -23,9 +23,12 @@ export default function LoginPage() {
           {isPending ? 'Memproses...' : 'Login'}
         </button>
       </form>
+      {/*
+      {/* Google OAuth belum dikonfigurasi — sembunyikan tombol tanpa menghapus kode route/action
       <form action={loginWithGoogle}>
         <button type="submit">Login dengan Google</button>
       </form>
+      */}
       <p>
         Belum punya akun? <a href="/register">Daftar di sini</a>
       </p>
