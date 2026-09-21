@@ -15,10 +15,15 @@
 // /login dan yang ke-cache jadi konten halaman login, bukan
 // halaman aslinya. Route itu ke-cache natural lewat strategi
 // network-first pas user beneran buka setelah login.
+//
+// / juga TIDAK di-precache: root sekarang di-redirect (307) dari
+// next.config.ts ke /dashboard. Kalau di-precache saat install-time
+// sebelum login, fetch bakal nge-follow redirect ke /login, dan yang
+// ke-cache jadi halaman login di key /. Risiko sama persis dengan
+// /dashboard//transactions//insights yang udah di-exclude sebelumnya.
 
 const CACHE_NAME = 'finance-tracker-v1';
 const APP_SHELL = [
-  '/',
   '/offline',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
