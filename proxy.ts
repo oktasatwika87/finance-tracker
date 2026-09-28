@@ -34,16 +34,24 @@ export async function proxy(request: NextRequest) {
   const isProtected = PROTECTED_PATHS.some((p) => path.startsWith(p))
   const isAuthPath = AUTH_PATHS.some((p) => path.startsWith(p))
 
-  if (!user && isProtected) {
+  // Redirect harus bawa cookie dari supabaseResponse. getUser() di atas
+  // bisa aja baru refresh token; kalau cookie barunya gak ikut, browser
+  // masih pegang refresh token lama yang udah dipake, dan user bisa
+  // ke-logout sendiri di request berikutnya.
+  const redirectTo = (pathname: string) => {
     const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    return NextResponse.redirect(url)
+    url.pathname = pathname
+    const res = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach((cookie) => res.cookies.set(cookie))
+    return res
+  }
+
+  if (!user && isProtected) {
+    return redirectTo('/login')
   }
 
   if (user && isAuthPath) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
-    return NextResponse.redirect(url)
+    return redirectTo('/dashboard')
   }
 
   return supabaseResponse

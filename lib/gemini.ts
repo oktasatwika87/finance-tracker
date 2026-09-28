@@ -36,7 +36,10 @@ function getClient(): GoogleGenAI {
 // return teks insight. Kalau kepake di client, build bakal protes
 // karena process.env.GEMINI_API_KEY gak tersedia di browser.
 export async function generateInsight(ringkasan: string): Promise<string> {
-  const prompt = PROMPT_TEMPLATE.replace('{ringkasan}', ringkasan);
+  // Pakai function, bukan string langsung: replace() nganggep pola kayak
+  // $& atau $' di string pengganti sebagai perintah khusus, jadi nama
+  // kategori yang kebetulan ada tanda $ bisa bikin prompt berantakan.
+  const prompt = PROMPT_TEMPLATE.replace('{ringkasan}', () => ringkasan);
 
   let response;
   try {

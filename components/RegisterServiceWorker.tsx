@@ -12,9 +12,13 @@ export function RegisterServiceWorker() {
 
     // Listener dipasang sekali: kalau ada SW waiting/activate baru,
     // controllerchange fire → reload biar bundle baru kepake.
+    // Kunjungan pertama belum ada controller, tapi clients.claim() di sw.js
+    // tetap bikin controllerchange fire. Tanpa cek ini halaman ke-reload
+    // sendiri pas pertama dibuka (isian form login bisa ilang).
+    const hadController = Boolean(navigator.serviceWorker.controller);
     let reloaded = false;
     const onControllerChange = () => {
-      if (reloaded) return;
+      if (!hadController || reloaded) return;
       reloaded = true;
       window.location.reload();
     };

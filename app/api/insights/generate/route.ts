@@ -67,6 +67,7 @@ export async function POST() {
       {
         error: 'data belum cukup untuk dianalisis',
         currentTxCount: summary.currentTxCount,
+        minTxCount: MIN_TX_FOR_INSIGHT,
       },
       { status: 400 }
     );

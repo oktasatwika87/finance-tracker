@@ -2,49 +2,39 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { LayoutDashboard, ListChecks, Sparkles } from 'lucide-react';
 
 const ITEMS = [
-  { href: '/dashboard', label: 'Dashboard' },
-  { href: '/transactions', label: 'Transaksi' },
-  { href: '/insights', label: 'Insight' },
+  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/transactions', label: 'Transaksi', icon: ListChecks },
+  { href: '/insights', label: 'Insight', icon: Sparkles },
 ];
 
 // Nav horizontal fixed di bawah layar, cuma tampil di bawah md.
-// Item sama dengan Sidebar — text-only, gak pakai icon.
+// Ikon + label; aria-current untuk a11y.
 export function BottomNav() {
   const pathname = usePathname();
 
   return (
     <nav
-      className="flex md:hidden justify-around"
-      style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        background: '#fff',
-        borderTop: '1px solid #e1e0d9',
-        padding: '8px 0',
-        zIndex: 50,
-      }}
+      aria-label="Navigasi utama"
+      className="flex md:hidden justify-around fixed bottom-0 inset-x-0 bg-surface/90 backdrop-blur border-t border-line py-2 z-50 pb-[env(safe-area-inset-bottom)]"
     >
       {ITEMS.map((item) => {
+        const Icon = item.icon;
         const isActive =
           pathname === item.href || pathname.startsWith(item.href + '/');
         return (
           <Link
             key={item.href}
             href={item.href}
-            style={{
-              padding: '8px 12px',
-              borderRadius: 6,
-              textDecoration: 'none',
-              color: isActive ? '#1baf7a' : '#52514e',
-              fontWeight: isActive ? 600 : 400,
-              fontSize: 12,
-              textAlign: 'center',
-            }}
+            aria-current={isActive ? 'page' : undefined}
+            className={[
+              'flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-[var(--radius-control)] no-underline text-[12px] text-center transition-colors',
+              isActive ? 'text-brand font-semibold' : 'text-fg-muted hover:text-fg',
+            ].join(' ')}
           >
+            <Icon aria-hidden="true" className="w-5 h-5" />
             {item.label}
           </Link>
         );

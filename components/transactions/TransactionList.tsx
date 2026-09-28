@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import type { Transaction } from '@/types';
 
 type Category = {
@@ -21,13 +22,14 @@ type TransactionRow = Transaction & {
 const formatIDR = new Intl.NumberFormat('id-ID', {
   style: 'currency',
   currency: 'IDR',
+  maximumFractionDigits: 0,
 });
 
-function categoryName(row: TransactionRow): string {
+function categoryName(row: TransactionRow): string | null {
   const c = row.categories;
-  if (!c) return '—';
-  if (Array.isArray(c)) return c[0]?.name ?? '—';
-  return c.name ?? '—';
+  if (!c) return null;
+  if (Array.isArray(c)) return c[0]?.name ?? null;
+  return c.name ?? null;
 }
 
 export function TransactionList({
@@ -81,96 +83,115 @@ export function TransactionList({
 
   return (
     <section>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          marginBottom: 12,
-        }}
-      >
-        <h2 style={{ margin: 0 }}>Daftar Transaksi</h2>
-        <label style={{ marginLeft: 'auto' }}>
-          Filter kategori:{' '}
+      <div className="flex items-center gap-3 mb-3">
+        <h2 className="m-0 text-base font-semibold">Daftar Transaksi</h2>
+        <label className="ml-auto flex items-center gap-2 text-sm text-fg-muted">
+          Filter kategori:
           <select
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
+            className="px-2.5 py-1.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg text-sm focus:border-line-strong transition-colors"
           >
             <option value="">Semua</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            {/* Dikelompokin per tipe: nama kayak 'Lainnya' ada di
+                pemasukan dan pengeluaran, kalau dicampur gak bisa dibedain. */}
+            <optgroup label="Pengeluaran">
+              {categories
+                .filter((c) => c.type === 'expense')
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </optgroup>
+            <optgroup label="Pemasukan">
+              {categories
+                .filter((c) => c.type === 'income')
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </optgroup>
           </select>
         </label>
       </div>
 
       {filtered.length === 0 ? (
-        <p style={{ color: '#666' }}>Belum ada transaksi.</p>
+        <p className="text-fg-muted text-sm">Belum ada transaksi.</p>
       ) : (
-        <table
-          style={{
-            width: '100%',
-            borderCollapse: 'collapse',
-            fontSize: 14,
-          }}
-        >
-          <thead>
-            <tr style={{ borderBottom: '1px solid #ccc', textAlign: 'left' }}>
-              <th style={{ padding: 8 }}>Tanggal</th>
-              <th style={{ padding: 8 }}>Tipe</th>
-              <th style={{ padding: 8 }}>Kategori</th>
-              <th style={{ padding: 8, textAlign: 'right' }}>Jumlah</th>
-              <th style={{ padding: 8 }}>Catatan</th>
-              <th style={{ padding: 8 }}>Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((t) => (
-              <tr
-                key={t.id}
-                style={{
-                  borderBottom: '1px solid #eee',
-                  background: editingId === t.id ? '#fffbe6' : 'transparent',
-                }}
-              >
-                <td style={{ padding: 8 }}>{t.date}</td>
-                <td style={{ padding: 8 }}>
-                  {t.type === 'income' ? 'Pemasukan' : 'Pengeluaran'}
-                </td>
-                <td style={{ padding: 8 }}>{categoryName(t)}</td>
-                <td
-                  style={{
-                    padding: 8,
-                    textAlign: 'right',
-                    color: t.type === 'income' ? 'green' : 'crimson',
-                  }}
-                >
-                  {formatIDR.format(t.amount)}
-                </td>
-                <td style={{ padding: 8 }}>{t.note ?? '—'}</td>
-                <td style={{ padding: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => handleEdit(t.id)}
-                    disabled={busyId === t.id}
-                    style={{ marginRight: 4 }}
-                  >
-                    Sunting
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(t.id)}
-                    disabled={busyId === t.id}
-                  >
-                    {busyId === t.id ? '...' : 'Hapus'}
-                  </button>
-                </td>
+        <div className="bg-surface border border-line rounded-[var(--radius-card)] overflow-hidden">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-fg-muted text-xs uppercase tracking-wider">
+                <th className="px-3 py-2.5 font-medium">Kategori</th>
+                <th className="px-3 py-2.5 font-medium">Tanggal</th>
+                <th className="px-3 py-2.5 font-medium">Catatan</th>
+                <th className="px-3 py-2.5 font-medium text-right">Jumlah</th>
+                <th className="px-3 py-2.5 font-medium text-right">Aksi</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map((t) => {
+                const name = categoryName(t);
+                const isEditing = editingId === t.id;
+                return (
+                  <tr
+                    key={t.id}
+                    className={[
+                      'border-b border-line last:border-0 transition-colors',
+                      isEditing
+                        ? 'bg-[color-mix(in_oklab,var(--brand)_8%,transparent)]'
+                        : 'hover:bg-surface-raised',
+                    ].join(' ')}
+                  >
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2.5">
+                        <CategoryIcon
+                          categoryName={name}
+                          type={t.type}
+                          size={32}
+                        />
+                        <span className="text-fg">{name ?? 'Tanpa kategori'}</span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-fg-muted tabular">{t.date}</td>
+                    <td className="px-3 py-2.5 text-fg-muted">
+                      {t.note ?? <span className="text-fg-subtle">—</span>}
+                    </td>
+                    <td
+                      className={[
+                        'px-3 py-2.5 text-right tabular font-semibold',
+                        t.type === 'income' ? 'text-income' : 'text-expense',
+                      ].join(' ')}
+                    >
+                      {t.type === 'income' ? '+' : '−'}
+                      {formatIDR.format(t.amount).replace(/^-/, '')}
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(t.id)}
+                        disabled={busyId === t.id}
+                        className="mr-1 px-2.5 py-1 rounded-[10px] border border-line bg-surface-sunken text-fg-muted text-xs hover:text-fg hover:border-line-strong transition-colors disabled:opacity-50"
+                      >
+                        Sunting
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(t.id)}
+                        disabled={busyId === t.id}
+                        className="px-2.5 py-1 rounded-[10px] border border-line bg-surface-sunken text-fg-muted text-xs hover:text-expense hover:border-expense/40 transition-colors disabled:opacity-50"
+                      >
+                        {busyId === t.id ? '...' : 'Hapus'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

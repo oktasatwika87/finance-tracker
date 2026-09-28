@@ -1,10 +1,9 @@
 import type { MetadataRoute } from 'next';
 
-// PWA web manifest. Warna ngikut brand hijau #1baf7a (sama kayak
-// AIInsightPanel & Sidebar) dan --background putih di globals.css.
-// start_url '/dashboard' biar pas dibuka dari home screen langsung ke
-// halaman utama setelah login. scope '/' supaya user bisa navigate
-// ke /transactions & /insights tanpa keluar scope PWA.
+// PWA web manifest. Tema dark-only mengikuti kanvas #070b14 (lihat
+// globals.css). start_url '/dashboard' biar pas dibuka dari home screen
+// langsung ke halaman utama setelah login. scope '/' supaya user bisa
+// navigate ke /transactions & /insights tanpa keluar scope PWA.
 //
 // File ini di-export sebagai default function — Next otomatis route
 // hasil return-nya ke /manifest.webmanifest via MetadataRoute.
@@ -19,8 +18,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: 'standalone',
     orientation: 'portrait-primary',
     lang: 'id-ID',
-    background_color: '#ffffff',
-    theme_color: '#1baf7a',
+    background_color: '#070b14',
+    theme_color: '#070b14',
     icons: [
       {
         src: '/icons/icon-192.png',

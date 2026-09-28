@@ -1,24 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
+import { MotionProvider } from "@/components/providers/MotionProvider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Inter variable menggantikan Geist. Dipasang sebagai --font-sans (lihat
+// globals.css @theme inline). Inter punya tabel yang lebih konsisten
+// untuk angka panjang — penting buat "Rp123.456.789" di kartu saldo.
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-// Theme color di-export via viewport (di Next 16 deprecated di metadata,
-// pindah ke sini). Brand green dari AIInsightPanel & Sidebar.
+// Dark-only. themeColor + colorScheme disatukan di sini (metadata deprecated
+// di Next 16). viewportFit=cover biar konten bisa full-bleed sampai ke
+// area notch di iPhone; statusBarStyle 'black' nyatu dengan kanvas
+// tanpa risiko konten masuk ke bawah notch (black-translucent belum dites).
 export const viewport: Viewport = {
-  themeColor: "#1baf7a",
+  themeColor: "#070b14",
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -42,20 +46,17 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Keuanganku",
-    statusBarStyle: "default",
+    statusBarStyle: "black",
   },
   formatDetection: { telephone: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
+    <html lang="id" className={`${inter.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-canvas text-fg">
         <RegisterServiceWorker />
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

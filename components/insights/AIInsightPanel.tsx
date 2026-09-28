@@ -105,9 +105,16 @@ export function AIInsightPanel({ initialInsight }: Props) {
           : 'Validasi gagal';
       if (msg.includes('data belum cukup')) {
         setStatus('too_few_data');
-      } else {
-        setStatus('error');
+        const count = data.currentTxCount;
+        const min = data.minTxCount;
+        setErrorMsg(
+          typeof count === 'number' && typeof min === 'number'
+            ? `Data belum cukup untuk dianalisis: baru ${count} transaksi dalam 30 hari terakhir (sampai hari ini), minimal ${min}.`
+            : msg
+        );
+        return;
       }
+      setStatus('error');
       setErrorMsg(msg);
       return;
     }

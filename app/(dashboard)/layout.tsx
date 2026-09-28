@@ -12,26 +12,21 @@ export default async function DashboardLayout({
   const { data: { user } } = await supabase.auth.getUser();
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <header
-        style={{
-          padding: '1rem',
-          borderBottom: '1px solid #ccc',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <span>User: {user?.email}</span>
+    <div className="min-h-screen flex flex-col bg-canvas">
+      <header className="px-4 py-3 border-b border-line flex justify-between items-center">
+        <span className="text-sm text-fg-muted">{user?.email}</span>
         <form action={logout}>
-          <button type="submit">Logout</button>
+          <button
+            type="submit"
+            className="text-sm px-3 py-1.5 rounded-[var(--radius-control)] border border-line text-fg-muted hover:text-fg hover:border-line-strong transition-colors"
+          >
+            Logout
+          </button>
         </form>
       </header>
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+      <div className="flex flex-1 min-h-0">
         <Sidebar />
-        <main className="flex-1" style={{ paddingBottom: 80 }}>
-          {children}
-        </main>
+        <main className="flex-1 pb-20 md:pb-8">{children}</main>
       </div>
       <BottomNav />
     </div>

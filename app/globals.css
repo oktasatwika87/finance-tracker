@@ -1,19 +1,183 @@
 @import "tailwindcss";
 
+/* =========================================================================
+   DESIGN TOKENS — dark-only (lihat ringkasan tahap 1).
+   Variabel mentah di :root, dipetakan jadi utility Tailwind di @theme inline.
+   ========================================================================= */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Permukaan bertingkat: canvas → surface → surface-raised → surface-sunken */
+  --canvas: #070b14;
+  --surface: #0e1420;
+  --surface-raised: #151d2c;
+  --surface-sunken: #0a0f1a;
+
+  /* Garis hairline: --line untuk border biasa, --line-strong untuk hover/aktif */
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.12);
+
+  /* Gridline chart */
+  --grid: #1c2433;
+
+  /* Teks. --fg-subtle cuma untuk placeholder/disabled/dekorasi. */
+  --fg: #edf1f7;
+  --fg-muted: #8a96ab;
+  --fg-subtle: #5c6a82;
+
+  /* Brand & status */
+  --brand: #1baf7a;
+  --on-brand: #070b14; /* teks di atas brand WAJIB gelap (kontras ±7:1) */
+  --income: #1baf7a;
+  --expense: #f06044;
+  --warning: #fab219;
+
+  /* Palet kategori (dicek kontras & buta warna di atas --surface) */
+  --cat-1: #3987e5;
+  --cat-2: #d95926;
+  --cat-3: #9085e9;
+  --cat-4: #c98500;
+  --cat-5: #d55181;
+  --cat-6: #1fa3c4;
+  --cat-7: #e66767;
+
+  /* Gradient statis untuk badge "Insight" (lihat F5 + G). */
+  --ai-gradient: linear-gradient(135deg, #1baf7a, #1fa3c4 50%, #9085e9);
+
+  /* Easing + radius + durasi standar */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius-card: 20px;
+  --radius-control: 14px;
+
+  color-scheme: dark;
 }
 
+/* Petakan variabel :root ke utility Tailwind v4 (bg-canvas, text-fg, dll).
+   Inilah yang bikin utility class di komponen jalan. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-grid: var(--grid);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+  --color-warning: var(--warning);
+  --color-cat-1: var(--cat-1);
+  --color-cat-2: var(--cat-2);
+  --color-cat-3: var(--cat-3);
+  --color-cat-4: var(--cat-4);
+  --color-cat-5: var(--cat-5);
+  --color-cat-6: var(--cat-6);
+  --color-cat-7: var(--cat-7);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* =========================================================================
+   BASE
+   ========================================================================= */
+html {
+  background: var(--canvas);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--canvas);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Angka panjang harus mudah dibaca di layar kecil */
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+::selection {
+  background: color-mix(in oklab, var(--brand) 40%, transparent);
+  color: var(--fg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Scrollbar gelap biar nyatu dengan kanvas */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--canvas); }
+::-webkit-scrollbar-thumb { background: var(--surface-raised); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
+
+/* =========================================================================
+   ANIMASI — pakai CSS keyframes, bukan Motion. Berjalan langsung saat
+   HTML tampil, gak nunggu JS hydrate. Motion dipakai untuk hal yang
+   digerakkan state (lihat lib/motion.ts).
+   ========================================================================= */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(100%); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse-ring {
+  0%   { transform: scale(1); opacity: 0.6; }
+  70%  { transform: scale(2.4); opacity: 0; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+@theme inline {
+  --animate-fade-up: fade-up 400ms var(--ease-out) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-spin-slow: spin 1.2s linear infinite;
+  --animate-pulse-ring: pulse-ring 2s var(--ease-out) infinite;
+}
+
+.animate-fade-up {
+  animation: var(--animate-fade-up);
+}
+.animate-shimmer {
+  animation: var(--animate-shimmer);
+}
+.animate-spin-slow {
+  animation: var(--animate-spin-slow);
+}
+.animate-pulse-ring {
+  animation: var(--animate-pulse-ring);
+}
+
+/* Stagger via inline style --i + delay */
+.stagger > * {
+  animation: fade-up 400ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* =========================================================================
+   A11Y — hormati prefers-reduced-motion: matikan animasi & transition.
+   Tetap berfungsi, cuma instan.
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

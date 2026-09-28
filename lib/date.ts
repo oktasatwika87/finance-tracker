@@ -2,8 +2,21 @@ export function getTimezone(): string {
   return process.env.APP_TIMEZONE ?? 'Asia/Jakarta';
 }
 
-export function formatDate(date: Date): string {
-  return date.toISOString().split('T')[0];
+// Tanggal hari ini (YYYY-MM-DD) di APP_TIMEZONE. Jangan pakai
+// toISOString() buat ini: hasilnya tanggal UTC, jadi jam 00:00-07:00 WIB
+// masih kebaca tanggal kemarin.
+export function getToday(tz?: string): string {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz ?? getTimezone(),
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const parts = fmt.formatToParts(new Date());
+  const y = parts.find((p) => p.type === 'year')!.value;
+  const m = parts.find((p) => p.type === 'month')!.value;
+  const d = parts.find((p) => p.type === 'day')!.value;
+  return `${y}-${m}-${d}`;
 }
 
 // Ambil year & month (1-12) dari `date` sesuai timezone aplikasi,

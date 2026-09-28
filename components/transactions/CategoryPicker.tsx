@@ -60,20 +60,22 @@ export function CategoryPicker({
   }, [type]);
 
   return (
-    <div>
-      <label htmlFor="category" style={{ display: 'block', marginBottom: 4 }}>
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="category" className="text-sm text-fg-muted">
         Kategori
       </label>
       {loading ? (
-        <p style={{ margin: 0, color: '#666' }}>Memuat kategori...</p>
+        <p className="m-0 text-sm text-fg-muted">Memuat kategori...</p>
       ) : error ? (
-        <p style={{ margin: 0, color: 'crimson' }}>{error}</p>
+        <p className="m-0 text-sm text-expense" role="alert">
+          {error}
+        </p>
       ) : (
         <select
           id="category"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          style={{ width: '100%', padding: 8 }}
+          className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg focus:border-line-strong transition-colors"
         >
           <option value="">— Tanpa kategori —</option>
           {categories.map((c) => (

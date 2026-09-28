@@ -1,7 +1,7 @@
 // Halaman fallback offline. Disajikan oleh service worker waktu navigasi
 // gagal (network down + gak ada cache). Gak di folder (dashboard)
 // karena gak butuh session — biar service worker bisa render tanpa
-// harus login dulu. Brand color #1baf7a dipake ulang biar konsisten.
+// harus login dulu. Tema dark-only ngikut kanvas (lihat globals.css).
 
 export const metadata = {
   title: 'Offline | Finance Tracker',
@@ -9,61 +9,23 @@ export const metadata = {
 
 export default function OfflinePage() {
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '24px 16px',
-        textAlign: 'center',
-        background: '#ffffff',
-        color: '#171717',
-        fontFamily: 'system-ui, sans-serif',
-      }}
-    >
+    <main className="min-h-screen flex flex-col items-center justify-center px-4 py-6 text-center bg-canvas text-fg">
       <div
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: '50%',
-          background: 'rgba(27, 175, 122, 0.12)',
-          color: '#1baf7a',
-          fontSize: 32,
-          lineHeight: '64px',
-          marginBottom: 16,
-        }}
         aria-hidden="true"
+        className="w-16 h-16 rounded-full flex items-center justify-center text-[32px] leading-none mb-4 bg-[color-mix(in_oklab,var(--brand)_16%,transparent)]"
       >
         ⚡
       </div>
-      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>
+      <h1 className="m-0 text-[22px] font-semibold tracking-tight">
         Kamu lagi offline
       </h1>
-      <p
-        style={{
-          marginTop: 8,
-          color: '#52514e',
-          fontSize: 14,
-          maxWidth: 360,
-        }}
-      >
+      <p className="mt-2 text-fg-muted text-sm max-w-[360px]">
         Cek koneksi internet kamu, lalu coba lagi. Halaman yang udah dibuka
         sebelumnya masih bisa diakses dari tombol back.
       </p>
       <a
         href="/dashboard"
-        style={{
-          marginTop: 20,
-          padding: '10px 20px',
-          borderRadius: 6,
-          background: '#1baf7a',
-          color: '#ffffff',
-          textDecoration: 'none',
-          fontSize: 14,
-          fontWeight: 600,
-        }}
+        className="mt-5 px-5 py-2.5 rounded-[var(--radius-control)] bg-brand text-on-brand no-underline text-sm font-semibold transition-transform active:scale-[0.97]"
       >
         Coba lagi
       </a>

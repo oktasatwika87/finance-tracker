@@ -17,12 +17,17 @@ type InitialData = {
 // oleh ada tidaknya prop `initialData`. Submit ke POST atau PATCH
 // tergantung mode. Setelah sukses panggil onSuccess() supaya parent
 // bisa refresh list dan reset state edit.
+//
+// Tahap 1: migrasi warna ke token. Redesign penuh di tahap 2.
 export function TransactionForm({
   initialData,
+  today,
   onSuccess,
   onCancelEdit,
 }: {
   initialData?: InitialData;
+  // Tanggal hari ini (YYYY-MM-DD) versi APP_TIMEZONE, dihitung di server.
+  today: string;
   onSuccess: () => void;
   onCancelEdit?: () => void;
 }) {
@@ -38,7 +43,7 @@ export function TransactionForm({
     initialData?.category_id ?? ''
   );
   const [date, setDate] = useState<string>(
-    initialData?.date ?? new Date().toISOString().split('T')[0]
+    initialData?.date ?? today
   );
   const [note, setNote] = useState<string>(initialData?.note ?? '');
 
@@ -90,7 +95,7 @@ export function TransactionForm({
         setAmount('');
         setCategoryId('');
         setNote('');
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(today);
         setType('expense');
       }
 
@@ -105,45 +110,44 @@ export function TransactionForm({
   return (
     <form
       onSubmit={handleSubmit}
-      style={{
-        border: '1px solid #ccc',
-        padding: 16,
-        borderRadius: 8,
-        marginBottom: 24,
-      }}
+      className="bg-surface border border-line rounded-[var(--radius-card)] p-4 md:p-5 mb-6"
     >
-      <h2 style={{ marginTop: 0 }}>
+      <h2 className="mt-0 mb-4 text-base font-semibold">
         {isEdit ? 'Edit Transaksi' : 'Tambah Transaksi'}
       </h2>
 
-      <fieldset style={{ border: 0, padding: 0, margin: '0 0 12px' }}>
-        <legend style={{ padding: 0, marginBottom: 4 }}>Tipe</legend>
-        <label style={{ marginRight: 12 }}>
-          <input
-            type="radio"
-            name="type"
-            value="expense"
-            checked={type === 'expense'}
-            onChange={() => setType('expense')}
-            disabled={submitting}
-          />{' '}
-          Pengeluaran
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="type"
-            value="income"
-            checked={type === 'income'}
-            onChange={() => setType('income')}
-            disabled={submitting}
-          />{' '}
-          Pemasukan
-        </label>
+      <fieldset className="border-0 p-0 m-0 mb-4">
+        <legend className="p-0 mb-2 text-sm text-fg-muted">Tipe</legend>
+        <div className="flex gap-2">
+          {(['expense', 'income'] as const).map((t) => (
+            <label
+              key={t}
+              className={[
+                'flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-[var(--radius-control)] border cursor-pointer transition-colors text-sm',
+                type === t
+                  ? t === 'income'
+                    ? 'border-income bg-[color-mix(in_oklab,var(--income)_14%,transparent)] text-fg'
+                    : 'border-expense bg-[color-mix(in_oklab,var(--expense)_14%,transparent)] text-fg'
+                  : 'border-line bg-surface-sunken text-fg-muted hover:text-fg',
+              ].join(' ')}
+            >
+              <input
+                type="radio"
+                name="type"
+                value={t}
+                checked={type === t}
+                onChange={() => setType(t)}
+                disabled={submitting}
+                className="sr-only"
+              />
+              {t === 'income' ? 'Pemasukan' : 'Pengeluaran'}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
-      <div style={{ marginBottom: 12 }}>
-        <label htmlFor="amount" style={{ display: 'block', marginBottom: 4 }}>
+      <div className="mb-4 flex flex-col gap-1.5">
+        <label htmlFor="amount" className="text-sm text-fg-muted">
           Jumlah (Rp)
         </label>
         <input
@@ -155,11 +159,11 @@ export function TransactionForm({
           onChange={(e) => setAmount(e.target.value)}
           required
           disabled={submitting}
-          style={{ width: '100%', padding: 8 }}
+          className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg placeholder:text-fg-subtle tabular focus:border-line-strong transition-colors"
         />
       </div>
 
-      <div style={{ marginBottom: 12 }}>
+      <div className="mb-4">
         <CategoryPicker
           type={type}
           value={categoryId}
@@ -167,8 +171,8 @@ export function TransactionForm({
         />
       </div>
 
-      <div style={{ marginBottom: 12 }}>
-        <label htmlFor="date" style={{ display: 'block', marginBottom: 4 }}>
+      <div className="mb-4 flex flex-col gap-1.5">
+        <label htmlFor="date" className="text-sm text-fg-muted">
           Tanggal
         </label>
         <input
@@ -178,12 +182,12 @@ export function TransactionForm({
           onChange={(e) => setDate(e.target.value)}
           required
           disabled={submitting}
-          style={{ width: '100%', padding: 8 }}
+          className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg tabular focus:border-line-strong transition-colors"
         />
       </div>
 
-      <div style={{ marginBottom: 12 }}>
-        <label htmlFor="note" style={{ display: 'block', marginBottom: 4 }}>
+      <div className="mb-4 flex flex-col gap-1.5">
+        <label htmlFor="note" className="text-sm text-fg-muted">
           Catatan (opsional)
         </label>
         <textarea
@@ -191,21 +195,33 @@ export function TransactionForm({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           rows={3}
+          maxLength={500}
           disabled={submitting}
-          style={{ width: '100%', padding: 8 }}
+          className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg placeholder:text-fg-subtle focus:border-line-strong transition-colors resize-y"
         />
       </div>
 
       {error && (
-        <p style={{ color: 'crimson', margin: '0 0 12px' }}>{error}</p>
+        <p className="text-expense text-sm mb-3" role="alert">
+          {error}
+        </p>
       )}
 
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button type="submit" disabled={submitting}>
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={submitting}
+          className="px-4 py-2.5 rounded-[var(--radius-control)] bg-brand text-on-brand font-semibold transition-transform active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
+        >
           {submitting ? 'Menyimpan...' : isEdit ? 'Simpan Perubahan' : 'Tambah'}
         </button>
         {isEdit && onCancelEdit && (
-          <button type="button" onClick={onCancelEdit} disabled={submitting}>
+          <button
+            type="button"
+            onClick={onCancelEdit}
+            disabled={submitting}
+            className="px-4 py-2.5 rounded-[var(--radius-control)] border border-line text-fg-muted hover:text-fg hover:border-line-strong transition-colors"
+          >
             Batal
           </button>
         )}

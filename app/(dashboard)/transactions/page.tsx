@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { TransactionsView } from '@/components/transactions/TransactionsView';
+import { getToday } from '@/lib/date';
 
 // Server component: query langsung ke Supabase (gak lewat API sendiri)
 // untuk ambil transaksi user + daftar kategori. RLS otomatis filter
@@ -22,16 +23,19 @@ export default async function TransactionsPage() {
   ]);
 
   return (
-    <div style={{ padding: 24 }}>
-      <h1 style={{ marginTop: 0 }}>Transaksi ({user?.email})</h1>
+    <div className="px-4 md:px-6 py-5 md:py-6 max-w-[1100px] mx-auto">
+      <h1 className="mt-0 mb-1 text-[22px] font-semibold tracking-tight">
+        Transaksi
+      </h1>
+      <p className="mt-0 mb-5 text-sm text-fg-muted">{user?.email}</p>
 
       {transactionsResult.error && (
-        <p style={{ color: 'crimson' }}>
+        <p className="text-expense text-sm" role="alert">
           Gagal memuat transaksi: {transactionsResult.error.message}
         </p>
       )}
       {categoriesResult.error && (
-        <p style={{ color: 'crimson' }}>
+        <p className="text-expense text-sm" role="alert">
           Gagal memuat kategori: {categoriesResult.error.message}
         </p>
       )}
@@ -39,6 +43,7 @@ export default async function TransactionsPage() {
       <TransactionsView
         initialTransactions={transactionsResult.data ?? []}
         categories={categoriesResult.data ?? []}
+        today={getToday()}
       />
     </div>
   );

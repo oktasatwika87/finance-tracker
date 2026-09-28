@@ -24,9 +24,11 @@ type TransactionRow = Transaction & {
 export function TransactionsView({
   initialTransactions,
   categories,
+  today,
 }: {
   initialTransactions: TransactionRow[];
   categories: Category[];
+  today: string;
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -54,8 +56,12 @@ export function TransactionsView({
 
   return (
     <>
+      {/* key wajib: state form cuma diisi dari initialData pas mount.
+          Tanpa key, klik Sunting cuma ganti judul, isian form tetap lama. */}
       <TransactionForm
+        key={editingId ?? 'new'}
         initialData={initialData}
+        today={today}
         onSuccess={handleSaved}
         onCancelEdit={() => setEditingId(null)}
       />
