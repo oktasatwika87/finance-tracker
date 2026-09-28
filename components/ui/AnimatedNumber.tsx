@@ -47,7 +47,6 @@ export function AnimatedNumber({ value, durationMs = 600, className }: Props) {
           }}
           // Trend: -1 = durasi dipercepat (untuk scrub), 1 = normal.
           trend={durationMs <= 300 ? -1 : 1}
-          continuous
         />
       ) : (
         // Frame pertama: tampil apa adanya. suppressHydrationWarning karena

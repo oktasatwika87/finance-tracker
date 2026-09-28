@@ -31,7 +31,7 @@ export function CategoryIcon({
 
   return (
     <span
-      aria-hidden="true"
+      aria-hidden
       className={[
         'inline-flex shrink-0 items-center justify-center rounded-full',
         ring || isNeutral ? 'border border-line' : '',

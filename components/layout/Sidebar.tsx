@@ -41,7 +41,7 @@ export function Sidebar() {
                 : 'text-fg-muted hover:text-fg hover:bg-surface-raised',
             ].join(' ')}
           >
-            <Icon aria-hidden="true" className="w-4 h-4" />
+            <Icon aria-hidden className="w-4 h-4" />
             {item.label}
           </Link>
         );

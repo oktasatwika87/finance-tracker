@@ -34,7 +34,7 @@ export function BottomNav() {
               isActive ? 'text-brand font-semibold' : 'text-fg-muted hover:text-fg',
             ].join(' ')}
           >
-            <Icon aria-hidden="true" className="w-5 h-5" />
+            <Icon aria-hidden className="w-5 h-5" />
             {item.label}
           </Link>
         );

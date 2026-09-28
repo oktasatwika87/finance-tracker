@@ -1,15 +1,16 @@
 'use client';
 
+import { useReducedMotion } from 'motion/react';
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { Card } from '@/components/ui/Card';
 
 const formatIDR = new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -17,84 +18,118 @@ const formatIDR = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 0,
 });
 
+const formatCompact = new Intl.NumberFormat('id-ID', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
 const SERIES_LABEL: Record<string, string> = {
   income: 'Pemasukan',
   expense: 'Pengeluaran',
 };
 
+// BarChart grouped: 6 bulan terakhir, bar income brand & expense merah.
+// Bar maks 24px, gap 2px antar sepasang. Tooltip custom di surface-raised.
 export function MonthlyTrendChart({
   data,
 }: {
   data: { month: string; income: number; expense: number }[];
 }) {
+  const reducedMotion = useReducedMotion();
+
+  if (data.every((d) => d.income === 0 && d.expense === 0)) {
+    return (
+      <Card>
+        <div className="text-[13px] text-fg-muted mb-2">
+          Tren 6 bulan terakhir
+        </div>
+        <p className="text-sm text-fg-subtle m-0">
+          Belum ada transaksi di 6 bulan terakhir.
+        </p>
+      </Card>
+    );
+  }
+
   return (
-    <section
-      style={{
-        marginBottom: 24,
-        border: '1px solid #e1e0d9',
-        borderRadius: 8,
-        padding: 16,
-        background: '#fafaf7',
-      }}
-    >
-      <h2 style={{ marginTop: 0, marginBottom: 12, fontSize: 16 }}>
-        Tren 6 Bulan Terakhir
-      </h2>
-      <ResponsiveContainer width="100%" height={280}>
-        <LineChart
-          data={data}
-          margin={{ top: 8, right: 16, left: 8, bottom: 8 }}
-        >
-          <CartesianGrid
-            stroke="#e1e0d9"
-            strokeDasharray="0"
-            vertical={false}
-          />
-          <XAxis
-            dataKey="month"
-            stroke="#c3c2b7"
-            tick={{ fill: '#52514e', fontSize: 12 }}
-          />
-          <YAxis
-            stroke="#c3c2b7"
-            tick={{ fill: '#52514e', fontSize: 12 }}
-            tickFormatter={(v) => formatIDR.format(Number(v))}
-          />
-          <Tooltip
-            contentStyle={{
-              background: '#fff',
-              border: '1px solid #e1e0d9',
-              borderRadius: 6,
-              color: '#52514e',
-            }}
-            labelStyle={{ color: '#52514e' }}
-            formatter={(value, name) => [
-              formatIDR.format(Number(value ?? 0)),
-              SERIES_LABEL[String(name)] ?? String(name),
-            ]}
-          />
-          <Legend
-            formatter={(value: string) => SERIES_LABEL[value] ?? value}
-            wrapperStyle={{ color: '#52514e', fontSize: 12 }}
-          />
-          <Line
-            type="monotone"
-            dataKey="income"
-            stroke="#2a78d6"
-            strokeWidth={2}
-            dot={{ r: 3, fill: '#2a78d6' }}
-            activeDot={{ r: 5 }}
-          />
-          <Line
-            type="monotone"
-            dataKey="expense"
-            stroke="#eb6834"
-            strokeWidth={2}
-            dot={{ r: 3, fill: '#eb6834' }}
-            activeDot={{ r: 5 }}
-          />
-        </LineChart>
-      </ResponsiveContainer>
-    </section>
+    <Card>
+      <div className="text-[13px] text-fg-muted mb-3">
+        Tren 6 bulan terakhir
+      </div>
+      <div className="flex items-center gap-4 mb-3 text-[12px] text-fg-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="block w-2.5 h-2.5 rounded-sm bg-brand" />
+          Pemasukan
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="block w-2.5 h-2.5 rounded-sm bg-expense" />
+          Pengeluaran
+        </span>
+      </div>
+
+      <div style={{ height: 220 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={data}
+            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+            barCategoryGap="22%"
+            barGap={2}
+          >
+            <CartesianGrid
+              stroke="var(--grid)"
+              strokeDasharray="0"
+              vertical={false}
+            />
+            <XAxis
+              dataKey="month"
+              stroke="transparent"
+              tick={{ fill: 'var(--fg-muted)', fontSize: 12 }}
+              tickLine={false}
+              axisLine={false}
+            />
+            <YAxis
+              orientation="right"
+              stroke="transparent"
+              tick={{ fill: 'var(--fg-muted)', fontSize: 12 }}
+              tickLine={false}
+              axisLine={false}
+              width={48}
+              tickFormatter={(v: number) => formatCompact.format(v)}
+            />
+            <Tooltip
+              cursor={{ fill: 'var(--line)' }}
+              contentStyle={{
+                background: 'var(--surface-raised)',
+                border: '1px solid var(--line-strong)',
+                borderRadius: 12,
+                color: 'var(--fg)',
+                fontSize: 12,
+              }}
+              labelStyle={{ color: 'var(--fg-muted)', marginBottom: 4 }}
+              itemStyle={{ color: 'var(--fg)' }}
+              formatter={(value, name) => [
+                formatIDR.format(Number(value ?? 0)),
+                SERIES_LABEL[String(name)] ?? String(name),
+              ]}
+            />
+            <Bar
+              dataKey="income"
+              fill="var(--brand)"
+              maxBarSize={24}
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={!reducedMotion}
+              animationDuration={700}
+            />
+            <Bar
+              dataKey="expense"
+              fill="var(--expense)"
+              maxBarSize={24}
+              radius={[4, 4, 0, 0]}
+              isAnimationActive={!reducedMotion}
+              animationDuration={700}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
   );
 }

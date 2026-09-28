@@ -11,7 +11,7 @@ export default function OfflinePage() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center px-4 py-6 text-center bg-canvas text-fg">
       <div
-        aria-hidden="true"
+        aria-hidden
         className="w-16 h-16 rounded-full flex items-center justify-center text-[32px] leading-none mb-4 bg-[color-mix(in_oklab,var(--brand)_16%,transparent)]"
       >
         ⚡

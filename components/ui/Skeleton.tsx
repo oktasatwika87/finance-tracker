@@ -8,7 +8,7 @@ export function Skeleton({
 }) {
   return (
     <div
-      aria-hidden="true"
+      aria-hidden
       className={[
         'relative overflow-hidden rounded-[10px] bg-surface-raised',
         className,

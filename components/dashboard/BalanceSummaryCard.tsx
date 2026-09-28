@@ -1,12 +1,23 @@
+'use client';
+
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowDownLeft, ArrowUpRight, type LucideIcon } from 'lucide-react';
+import { Card } from '@/components/ui/Card';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
+import { easeOut } from '@/lib/motion';
+
 const formatIDR = new Intl.NumberFormat('id-ID', {
   style: 'currency',
   currency: 'IDR',
   maximumFractionDigits: 0,
 });
 
-// 3 stat tile ringkasan bulan ini: Pemasukan, Pengeluaran, Saldo Bersih.
-// Warna accent di border-left saja — teks nominal pakai warna default
-// supaya gak bergantung warna buat bedain income/expense (sesuai scope).
+// "Arus kas bulan ini" — saldo bersih sebagai angka utama. Di bawahnya
+// dua baris income & expense dengan bar tipis pembanding.
+//
+// Catatan a11y: nominal pakai warna fg biasa (bukan income/expense),
+// jadi tanda +/- udah cukup buat bedain arah. Ikon arrow tetap
+// mendampingi untuk double cue.
 export function BalanceSummaryCard({
   totalIncome,
   totalExpense,
@@ -16,53 +27,81 @@ export function BalanceSummaryCard({
   totalExpense: number;
   balance: number;
 }) {
+  const reducedMotion = useReducedMotion();
+  const max = Math.max(totalIncome, totalExpense, 1);
+  const incomeWidth = (totalIncome / max) * 100;
+  const expenseWidth = (totalExpense / max) * 100;
+
   return (
-    <section
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-        gap: 12,
-        marginBottom: 24,
-      }}
-    >
-      <Tile label="Total Pemasukan" value={totalIncome} accent="#2a78d6" />
-      <Tile label="Total Pengeluaran" value={totalExpense} accent="#eb6834" />
-      <Tile label="Saldo Bersih" value={balance} accent="#1baf7a" />
-    </section>
+    <Card>
+      <div className="text-[13px] text-fg-muted">Arus kas bulan ini</div>
+      <div
+        className="mt-1 font-semibold text-fg tabular"
+        style={{
+          fontSize: 'clamp(1.75rem, 7vw, 2.25rem)',
+          lineHeight: 1.1,
+          letterSpacing: '-0.02em',
+        }}
+      >
+        {balance >= 0 ? '+' : '−'}
+        <AnimatedNumber value={Math.abs(balance)} durationMs={500} />
+      </div>
+
+      <div className="mt-4 flex flex-col gap-3">
+        <FlowRow
+          label="Pemasukan"
+          value={totalIncome}
+          icon={ArrowUpRight}
+          colorVar="--color-income"
+          widthPct={incomeWidth}
+          reducedMotion={!!reducedMotion}
+        />
+        <FlowRow
+          label="Pengeluaran"
+          value={totalExpense}
+          icon={ArrowDownLeft}
+          colorVar="--color-expense"
+          widthPct={expenseWidth}
+          reducedMotion={!!reducedMotion}
+        />
+      </div>
+    </Card>
   );
 }
 
-function Tile({
+function FlowRow({
   label,
   value,
-  accent,
+  icon: Icon,
+  colorVar,
+  widthPct,
+  reducedMotion,
 }: {
   label: string;
   value: number;
-  accent: string;
+  icon: LucideIcon;
+  colorVar: string;
+  widthPct: number;
+  reducedMotion: boolean;
 }) {
   return (
-    <div
-      style={{
-        border: '1px solid #e1e0d9',
-        borderLeft: `4px solid ${accent}`,
-        borderRadius: 6,
-        padding: '12px 16px',
-        background: '#fafaf7',
-      }}
-    >
-      <div
-        style={{
-          fontSize: 11,
-          color: '#666',
-          textTransform: 'uppercase',
-          letterSpacing: 0.5,
-        }}
-      >
-        {label}
+    <div>
+      <div className="flex items-center gap-2 text-[13px]">
+        <Icon className="w-3.5 h-3.5 text-fg-muted" aria-hidden />
+        <span className="text-fg-muted">{label}</span>
+        <span className="ml-auto tabular text-fg font-medium">
+          {formatIDR.format(value)}
+        </span>
       </div>
-      <div style={{ fontSize: 22, fontWeight: 600, marginTop: 6 }}>
-        {formatIDR.format(value)}
+      <div className="mt-1.5 h-[3px] rounded-full bg-surface-sunken overflow-hidden">
+        <motion.div
+          aria-hidden
+          className="h-full rounded-full origin-left"
+          style={{ background: `var(${colorVar})` }}
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: widthPct / 100 }}
+          transition={{ duration: reducedMotion ? 0 : 0.6, ease: easeOut }}
+        />
       </div>
     </div>
   );

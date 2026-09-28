@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react'
-import { login, loginWithGoogle } from './actions'
+import { login } from './actions'
 
 export default function LoginPage() {
   const [state, formAction, isPending] = useActionState(login, null)

@@ -17,16 +17,27 @@ export default async function InsightsPage() {
     .maybeSingle();
 
   return (
-    <div style={{ padding: 24 }}>
-      <h1 style={{ marginTop: 0 }}>Insight</h1>
+    <div className="px-4 md:px-6 py-5 md:py-6 max-w-[800px] mx-auto">
+      <header className="mb-5">
+        <h1 className="mt-0 mb-0.5 text-[22px] font-semibold tracking-tight">
+          Analisis Keuanganku
+        </h1>
+        <p className="mt-0 text-sm text-fg-muted">
+          30 hari terakhir dibanding 30 hari sebelumnya.
+        </p>
+      </header>
 
       {error && (
-        <p style={{ color: 'crimson' }}>
+        <p className="text-expense text-sm mb-4" role="alert">
           Gagal memuat insight: {error.message}
         </p>
       )}
 
-      <AIInsightPanel initialInsight={(latestInsight ?? null) as import('@/types').Insight | null} />
+      <AIInsightPanel
+        initialInsight={
+          (latestInsight ?? null) as import('@/types').Insight | null
+        }
+      />
     </div>
   );
 }
