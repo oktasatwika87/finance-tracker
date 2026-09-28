@@ -3,6 +3,7 @@ import {
   getMonthRange,
   getLastNMonths,
   getTimezone,
+  getToday,
 } from '@/lib/date';
 import { buildSpendingPace } from '@/lib/spending-pace';
 import { SpendingPaceCard } from '@/components/dashboard/SpendingPaceCard';
@@ -121,9 +122,9 @@ export default async function DashboardPage() {
 
   // Spending pace: butuh transaksi bulan ini + bulan lalu.
   // Karena query di atas udah cover 6 bulan, aman untuk dipake.
-  const points = buildSpendingPace(rows, monthRange.end);
+  const points = buildSpendingPace(rows, getToday());
 
-  const today = monthRange.end; // hari ini = end of "this month" range
+  const today = getToday();
   const hasTransactions = rows.length > 0;
 
   // Label bulan header (mis. "September 2026").
