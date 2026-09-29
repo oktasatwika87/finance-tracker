@@ -32,8 +32,10 @@ const SERIES_LABEL: Record<string, string> = {
 // Bar maks 24px, gap 2px antar sepasang. Tooltip custom di surface-raised.
 export function MonthlyTrendChart({
   data,
+  stagger,
 }: {
   data: { month: string; income: number; expense: number }[];
+  stagger?: string;
 }) {
   const reducedMotion = useReducedMotion();
 
@@ -51,7 +53,7 @@ export function MonthlyTrendChart({
   }
 
   return (
-    <Card>
+    <Card className={`flex flex-col ${stagger ?? ''}`}>
       <div className="text-[13px] text-fg-muted mb-3">
         Tren 6 bulan terakhir
       </div>
@@ -66,7 +68,7 @@ export function MonthlyTrendChart({
         </span>
       </div>
 
-      <div style={{ height: 220 }}>
+      <div className="relative flex-1 overflow-hidden" style={{ minHeight: 220 }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}

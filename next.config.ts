@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  devIndicators: false,
   // /  →  /dashboard (307 temporary).
   //
   // Alasan: app/page.tsx udah dihapus — tanpa redirect di sini, request

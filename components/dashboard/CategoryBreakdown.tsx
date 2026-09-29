@@ -32,9 +32,11 @@ function prepareRows(data: Row[]): Row[] {
 export function CategoryBreakdown({
   data,
   totalExpense,
+  stagger,
 }: {
   data: Row[];
   totalExpense: number;
+  stagger?: string;
 }) {
   const reducedMotion = useReducedMotion();
 
@@ -55,7 +57,7 @@ export function CategoryBreakdown({
   const safeTotal = totalExpense > 0 ? totalExpense : 1;
 
   return (
-    <Card>
+    <Card className={stagger ?? ''}>
       <div className="text-[13px] text-fg-muted mb-3">
         Pengeluaran per kategori
       </div>
@@ -68,6 +70,7 @@ export function CategoryBreakdown({
             : getCategoryStyle(row.categoryName, 'expense');
           const colorHex = style.colorHex;
           const trackTint = `color-mix(in oklab, ${colorHex} 100%, transparent)`;
+          const barWidth = Math.max(pct, row.amount > 0 ? 2 : 0);
 
           return (
             <motion.li
@@ -92,14 +95,17 @@ export function CategoryBreakdown({
                   {formatIDR.format(row.amount)}
                 </span>
                 <span className="text-[12px] text-fg-muted tabular w-10 text-right">
-                  {pct}%
+                  {pct === 0 && row.amount > 0 ? '<1%' : `${pct}%`}
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-surface-sunken overflow-hidden">
                 <motion.div
                   aria-hidden
                   className="h-full rounded-full origin-left"
-                  style={{ background: trackTint }}
+                  style={{
+                    background: trackTint,
+                    minWidth: barWidth > 0 ? 2 : 0,
+                  }}
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: pct / 100 }}
                   transition={{

@@ -271,7 +271,7 @@ export function AIInsightPanel({ initialInsight }: Props) {
         </div>
 
         {/* region aria-live: screen reader akan membacakan insight baru
-            saat muncul. Cukuo satu region di sini. */}
+            saat muncul. Cukup satu region di sini. */}
         <div aria-live="polite" className="mt-4">
           <AnimatePresence mode="wait" initial={false}>
             {isLoading ? (
@@ -320,7 +320,7 @@ export function AIInsightPanel({ initialInsight }: Props) {
 }
 
 // LoadingState: pakai setInterval internal untuk naikkan stage monoton.
-// Naik disikat oleh Math.min di parent — jadi gak pernah wrap ke 0.
+// Naik dibatasi oleh Math.min di parent — jadi gak pernah wrap ke 0.
 // Interval dimulai ulang kalau komponen mount ulang (key="loading" di
 // AnimatePresence memicu unmount/remount setiap kali loading dinyalakan).
 function LoadingState({

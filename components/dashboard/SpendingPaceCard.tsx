@@ -39,6 +39,7 @@ const monthFmt = new Intl.DateTimeFormat('id-ID', {
 type Props = {
   points: SpendingPoint[];
   today: string; // YYYY-MM-DD di APP_TIMEZONE
+  stagger?: string;
 };
 
 // Parse "YYYY-MM-DD" → { y, m, d } angka.
@@ -61,7 +62,7 @@ function dateFromYmd(s: string): Date {
 //
 // Hover masa depan (day > hari ini) diperlakukan sebagai hari ini:
 // angka & label gak boleh nunjuk tanggal yang belum terjadi.
-export function SpendingPaceCard({ points, today }: Props) {
+export function SpendingPaceCard({ points, today, stagger }: Props) {
   const reducedMotion = useReducedMotion();
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
@@ -178,8 +179,10 @@ export function SpendingPaceCard({ points, today }: Props) {
     );
   };
 
+  const hasPrevious = headerPrevious > 0 || points.some((p) => (p.previous ?? 0) > 0);
+
   return (
-    <Card className="lg:col-span-8">
+    <Card className={`flex flex-col ${stagger ?? ''}`}>
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
           <div className="text-[13px] text-fg-muted">Pengeluaran bulan ini</div>
@@ -225,18 +228,20 @@ export function SpendingPaceCard({ points, today }: Props) {
           />
           Bulan ini
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="block w-4 h-0 border-t-[2px] border-dashed border-fg-subtle"
-          />
-          Bulan lalu
-        </span>
+        {hasPrevious && (
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              aria-hidden
+              className="block w-4 h-0 border-t-[2px] border-dashed border-fg-subtle"
+            />
+            Bulan lalu
+          </span>
+        )}
       </div>
 
       <div
-        className="w-full"
-        style={{ height: 'clamp(180px, 32vw, 240px)', touchAction: 'pan-y' }}
+        className="relative flex-1 overflow-hidden"
+        style={{ minHeight: 'clamp(180px, 32vw, 240px)' }}
       >
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
@@ -320,18 +325,20 @@ export function SpendingPaceCard({ points, today }: Props) {
               animationDuration={800}
               connectNulls={false}
             />
-            <Line
-              type="monotone"
-              dataKey="previous"
-              stroke="var(--fg-subtle)"
-              strokeWidth={2}
-              strokeDasharray="4 4"
-              dot={false}
-              activeDot={false}
-              isAnimationActive={!reducedMotion}
-              animationDuration={800}
-              connectNulls={false}
-            />
+            {hasPrevious && (
+              <Line
+                type="monotone"
+                dataKey="previous"
+                stroke="var(--fg-subtle)"
+                strokeWidth={2}
+                strokeDasharray="4 4"
+                dot={false}
+                activeDot={false}
+                isAnimationActive={!reducedMotion}
+                animationDuration={800}
+                connectNulls={false}
+              />
+            )}
           </ComposedChart>
         </ResponsiveContainer>
       </div>

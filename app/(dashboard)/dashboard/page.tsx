@@ -152,17 +152,18 @@ export default async function DashboardPage() {
         // kelas lg:col-span-* yang ngatur tata letak di layar besar.
         // .stagger + inline style --i bikin fade-up berurutan 60ms.
         <div
-          className="stagger grid grid-cols-1 gap-4 lg:grid-cols-12"
-          style={{ '--i': 0 } as CSSProperties}
+          className="grid grid-cols-1 gap-4 lg:grid-cols-12"
         >
-          <div style={{ '--i': 0 } as CSSProperties}>
-            <SpendingPaceCard points={points} today={today} />
+          <div className="lg:col-span-8 stagger" style={{ '--i': 0 } as CSSProperties}>
+            <SpendingPaceCard points={points} today={today} stagger="stagger" />
           </div>
           <div
-            className="flex flex-col gap-4 lg:col-span-4"
+            className="flex flex-col gap-4 lg:col-span-4 *:h-full"
             style={{ '--i': 1 } as CSSProperties}
           >
             <InsightTeaser
+              stagger="stagger"
+              style={{ '--i': 1 } as CSSProperties}
               insight={
                 insightResult.data
                   ? {
@@ -173,19 +174,22 @@ export default async function DashboardPage() {
               }
             />
             <BalanceSummaryCard
+              stagger="stagger"
+              style={{ '--i': 1 } as CSSProperties}
               totalIncome={totalIncome}
               totalExpense={totalExpense}
               balance={balance}
             />
           </div>
-          <div className="lg:col-span-6" style={{ '--i': 2 } as CSSProperties}>
+          <div className="lg:col-span-6 stagger" style={{ '--i': 3 } as CSSProperties}>
             <CategoryBreakdown
               data={expenseByCategory}
               totalExpense={totalExpense}
+              stagger="stagger"
             />
           </div>
-          <div className="lg:col-span-6" style={{ '--i': 3 } as CSSProperties}>
-            <MonthlyTrendChart data={monthlyTrend} />
+          <div className="lg:col-span-6 stagger" style={{ '--i': 4 } as CSSProperties}>
+            <MonthlyTrendChart data={monthlyTrend} stagger="stagger" />
           </div>
         </div>
       ) : (

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { CSSProperties } from 'react';
 import { Sparkles, ArrowRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 
@@ -29,16 +30,20 @@ function relativeTime(iso: string): string {
 // pernah pakai dangerouslySetInnerHTML.
 export function InsightTeaser({
   insight,
+  stagger,
+  style,
 }: {
   insight: {
     content: string;
     created_at: string;
   } | null;
+  stagger?: string;
+  style?: CSSProperties;
 }) {
   const hasInsight = insight != null;
 
   return (
-    <Card className="relative overflow-hidden">
+    <Card className={`relative overflow-hidden ${stagger ?? ''}`} style={style}>
       {/* Border gradient statis (statis → CSS, bukan animasi). */}
       <div
         aria-hidden

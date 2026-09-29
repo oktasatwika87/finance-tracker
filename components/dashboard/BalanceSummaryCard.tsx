@@ -22,10 +22,14 @@ export function BalanceSummaryCard({
   totalIncome,
   totalExpense,
   balance,
+  stagger,
+  style,
 }: {
   totalIncome: number;
   totalExpense: number;
   balance: number;
+  stagger?: string;
+  style?: React.CSSProperties;
 }) {
   const reducedMotion = useReducedMotion();
   const max = Math.max(totalIncome, totalExpense, 1);
@@ -33,7 +37,7 @@ export function BalanceSummaryCard({
   const expenseWidth = (totalExpense / max) * 100;
 
   return (
-    <Card>
+    <Card className={stagger ?? ''} style={style}>
       <div className="text-[13px] text-fg-muted">Arus kas bulan ini</div>
       <div
         className="mt-1 font-semibold text-fg tabular"
