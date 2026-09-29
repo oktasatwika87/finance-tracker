@@ -239,10 +239,7 @@ export function SpendingPaceCard({ points, today, stagger }: Props) {
         )}
       </div>
 
-      <div
-        className="relative flex-1 overflow-hidden"
-        style={{ minHeight: 'clamp(180px, 32vw, 240px)' }}
-      >
+      <div className="relative overflow-hidden" style={{ height: 220 }}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={chartData}
