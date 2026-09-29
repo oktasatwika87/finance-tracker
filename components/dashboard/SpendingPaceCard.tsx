@@ -8,6 +8,7 @@ import {
   ComposedChart,
   Line,
   ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
@@ -27,11 +28,12 @@ const formatCompact = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 1,
 });
 
-// Label tanggal "s.d. 12 Sep" pas scrubbing.
+// Label tanggal "12 Sep". Format via Date UTC supaya user di WITA/WIT
+// gak kegeser sehari gara-gara offset timezone lokal.
 const monthFmt = new Intl.DateTimeFormat('id-ID', {
   month: 'short',
   day: 'numeric',
-  timeZone: 'Asia/Jakarta',
+  timeZone: 'UTC',
 });
 
 type Props = {
@@ -39,14 +41,31 @@ type Props = {
   today: string; // YYYY-MM-DD di APP_TIMEZONE
 };
 
+// Parse "YYYY-MM-DD" → { y, m, d } angka.
+function parseYmd(s: string): { y: number; m: number; d: number } {
+  const [y, m, d] = s.split('-').map(Number);
+  return { y, m, d };
+}
+
+// Date UTC dari string YYYY-MM-DD — biar label tanggal stabil lintas TZ.
+function dateFromYmd(s: string): Date {
+  const { y, m, d } = parseYmd(s);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
 // "Pengeluaran bulan ini" — kartu utama dashboard.
 // Header: angka besar (AnimatedNumber) + delta vs bulan lalu.
 // Chart: dua garis (current solid + previous dashed), area gradient di
 // bawah current. Scrub: angka di header ikut berubah sesuai tanggal
 // yang di-hover/geser; active dot di garis current jadi penanda visual.
+//
+// Hover masa depan (day > hari ini) diperlakukan sebagai hari ini:
+// angka & label gak boleh nunjuk tanggal yang belum terjadi.
 export function SpendingPaceCard({ points, today }: Props) {
   const reducedMotion = useReducedMotion();
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
+
+  const { d: todayDay } = parseYmd(today);
 
   // Recharts ngirim data sebagai object dengan key numeric. day jadi X axis.
   const chartData = useMemo(
@@ -59,26 +78,38 @@ export function SpendingPaceCard({ points, today }: Props) {
     [points]
   );
 
-  // Nilai yang tampil di header: pas scrub pakai value di day itu,
-  // kalau gak ada, pakai cumulative hari ini.
+  // Header default: cumulative sampai hari ini.
   const {
     current: headerCurrent,
     previous: headerPrevious,
-    matchedDay,
   } = getSpendingDelta(points, today);
-  const hoveredPoint =
-    hoveredDay != null ? points.find((p) => p.day === hoveredDay) : null;
+
+  // Clamp hoveredDay ke hari ini supaya gak nunjuk masa depan.
+  const effectiveDay =
+    hoveredDay != null && hoveredDay <= todayDay ? hoveredDay : todayDay;
+  const hoveredPoint = points.find((p) => p.day === effectiveDay);
+
   const displayValue = hoveredPoint?.current ?? headerCurrent;
+  // previous di header: kalau lagi scrub, pakai previous di tanggal itu;
+  // kalau gak, pakai matchedDay (hari ini atau clamp ke tanggal terakhir
+  // bulan lalu kalau bulan lalu lebih pendek).
+  const displayPrevious =
+    hoveredDay != null && hoveredDay <= todayDay
+      ? (hoveredPoint?.previous ?? 0)
+      : headerPrevious;
+
+  // Tanggal kalender untuk label "s.d. X" — Date UTC biar konsisten
+  // lintas timezone aplikasi (lihat monthFmt timeZone: 'UTC' di atas).
   const displayDate = hoveredPoint?.date ?? today;
+  const labelDate = dateFromYmd(displayDate);
 
-  const delta = headerCurrent - headerPrevious;
+  const delta = displayValue - displayPrevious;
   const deltaPct =
-    headerPrevious > 0 ? Math.round((delta / headerPrevious) * 100) : 0;
+    displayPrevious > 0 ? Math.round((delta / displayPrevious) * 100) : 0;
 
-  // Label delta: "Rp120.000 lebih hemat / lebih boros dari bulan lalu".
-  // Warna gak boleh jadi satu-satunya penanda → selalu ada ikon + kata.
+  // Label delta: kalimat ngikut nilai display (yg lagi di-scrub atau hari ini).
   let deltaLabel: string;
-  if (headerPrevious === 0) {
+  if (displayPrevious === 0) {
     deltaLabel = 'Belum ada data bulan lalu untuk dibandingkan';
   } else if (delta < 0) {
     deltaLabel = `${formatIDR.format(Math.abs(delta)).replace(/^-/, '')} lebih hemat dari bulan lalu`;
@@ -92,14 +123,60 @@ export function SpendingPaceCard({ points, today }: Props) {
   const deltaColorClass = isIncome ? 'text-income' : 'text-expense';
   const DeltaIcon = isIncome ? ArrowDownRight : ArrowUpRight;
 
-  const isFuture = hoveredPoint?.current === null;
-
   // Ringkasan sr-only untuk screen reader.
-  const srSummary = `Pengeluaran bulan ini ${formatIDR.format(displayValue)} sampai tanggal ${
-    hoveredPoint?.day ?? matchedDay
-  } ${monthFmt.format(new Date(displayDate))}; bulan lalu ${formatIDR.format(
-    headerPrevious
-  )} di tanggal yang sama.`;
+  const srSummary = `Pengeluaran bulan ini ${formatIDR.format(displayValue)} sampai tanggal ${effectiveDay} ${monthFmt.format(
+    labelDate
+  )}; bulan lalu ${formatIDR.format(displayPrevious)} di tanggal yang sama.`;
+
+  // Recharts 3 kirim activeTooltipIndex sebagai STRING, bukan number.
+  // (Lihat node_modules/recharts/es6/state/selectors/selectors.js —
+  //  activeIndex: String(activeIndex).) Parse dulu, baru cek integer.
+  function pickDayFromTooltip(state: unknown): void {
+    const idx = Number(
+      (state as { activeTooltipIndex?: unknown } | null)?.activeTooltipIndex
+    );
+    if (Number.isInteger(idx) && idx >= 0) {
+      const day = chartData[idx]?.day ?? null;
+      setHoveredDay(day);
+    }
+  }
+
+  // Dot khusus di index "hari ini": lingkaran utama 8px + ring surface,
+  // plus pulse ring yang scale-up & fade. Custom dot pada Line — supaya
+  // aktif bareng activeDot saat hover. transform-box & transform-origin
+  // bikin scale berputar di pusat lingkaran, bukan pojok SVG.
+  const renderTodayDot = (props: {
+    cx?: number;
+    cy?: number;
+    payload?: { day?: number; current?: number | null };
+  }) => {
+    const { cx, cy, payload } = props;
+    if (cx == null || cy == null) return <g />;
+    if (payload?.day !== todayDay) return <g />;
+    if (payload.current == null) return <g />;
+    return (
+      <g>
+        <circle
+          cx={cx}
+          cy={cy}
+          r={8}
+          fill="var(--brand)"
+          stroke="var(--brand)"
+          strokeWidth={2}
+          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          className="animate-pulse-ring"
+        />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={8}
+          fill="var(--brand)"
+          stroke="var(--surface)"
+          strokeWidth={2}
+        />
+      </g>
+    );
+  };
 
   return (
     <Card className="lg:col-span-8">
@@ -119,14 +196,14 @@ export function SpendingPaceCard({ points, today }: Props) {
           <div
             className={[
               'mt-2 inline-flex items-center gap-1.5 text-[13px]',
-              headerPrevious === 0 ? 'text-fg-muted' : deltaColorClass,
+              displayPrevious === 0 ? 'text-fg-muted' : deltaColorClass,
             ].join(' ')}
           >
-            {headerPrevious > 0 && (
+            {displayPrevious > 0 && (
               <DeltaIcon className="w-3.5 h-3.5" aria-hidden />
             )}
             <span>{deltaLabel}</span>
-            {headerPrevious > 0 && delta !== 0 && (
+            {displayPrevious > 0 && delta !== 0 && (
               <span className="text-fg-subtle tabular">
                 ({deltaPct > 0 ? '+' : ''}
                 {deltaPct}%)
@@ -134,9 +211,7 @@ export function SpendingPaceCard({ points, today }: Props) {
             )}
           </div>
           <div className="mt-0.5 text-[12px] text-fg-subtle">
-            {hoveredDay != null && !isFuture
-              ? `s.d. ${monthFmt.format(new Date(displayDate))}`
-              : `s.d. hari ini · ${monthFmt.format(new Date(today))}`}
+            s.d. {monthFmt.format(labelDate)}
           </div>
         </div>
       </div>
@@ -167,29 +242,9 @@ export function SpendingPaceCard({ points, today }: Props) {
           <ComposedChart
             data={chartData}
             margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-            onMouseMove={(state) => {
-              if (
-                state &&
-                state.activeTooltipIndex != null &&
-                typeof state.activeTooltipIndex === 'number'
-              ) {
-                setHoveredDay(
-                  chartData[state.activeTooltipIndex]?.day ?? null
-                );
-              }
-            }}
+            onMouseMove={pickDayFromTooltip}
             onMouseLeave={() => setHoveredDay(null)}
-            onTouchMove={(state) => {
-              if (
-                state &&
-                state.activeTooltipIndex != null &&
-                typeof state.activeTooltipIndex === 'number'
-              ) {
-                setHoveredDay(
-                  chartData[state.activeTooltipIndex]?.day ?? null
-                );
-              }
-            }}
+            onTouchMove={pickDayFromTooltip}
             onTouchEnd={() => setHoveredDay(null)}
           >
             <defs>
@@ -226,6 +281,18 @@ export function SpendingPaceCard({ points, today }: Props) {
               tickFormatter={(v: number) => `${formatCompact.format(v)}`}
             />
 
+            {/* Tooltip cuma buat crosshair vertikal (cursor). Konten
+                dimatiin (null) karena update header udah cukup sebagai
+                feedback scrub. */}
+            <Tooltip
+              content={() => null}
+              cursor={{
+                stroke: 'var(--line-strong)',
+                strokeWidth: 1,
+              }}
+              isAnimationActive={false}
+            />
+
             <Area
               type="monotone"
               dataKey="current"
@@ -242,7 +309,7 @@ export function SpendingPaceCard({ points, today }: Props) {
               stroke="var(--brand)"
               strokeWidth={2}
               strokeLinecap="round"
-              dot={false}
+              dot={renderTodayDot}
               activeDot={{
                 r: 5,
                 fill: 'var(--brand)',

@@ -18,7 +18,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="flex md:hidden justify-around fixed bottom-0 inset-x-0 bg-surface/90 backdrop-blur border-t border-line py-2 z-50 pb-[env(safe-area-inset-bottom)]"
+      className="flex md:hidden justify-around fixed bottom-0 inset-x-0 bg-surface/90 backdrop-blur border-t border-line py-2 z-50 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
     >
       {ITEMS.map((item) => {
         const Icon = item.icon;

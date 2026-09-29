@@ -17,6 +17,12 @@ type Props = {
 // - Saat prop `value` berubah, NumberFlow otomatis mentransisikan angka.
 // - prefers-reduced-motion: NumberFlow otomatis hormati (lihat MotionConfig
 //   di MotionProvider + setting `respectMotionPreference` default).
+//
+// `durationMs` jadi `transformTiming.duration` & `spinTiming.duration`
+// di NumberFlow. Easing cubic-bezier(0.22, 1, 0.36, 1) = easeOut khas
+// Motion; konstan biar gak loncat saat scrub.
+const TIMING_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
 export function AnimatedNumber({ value, durationMs = 600, className }: Props) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -45,8 +51,8 @@ export function AnimatedNumber({ value, durationMs = 600, className }: Props) {
             minimumFractionDigits: 0,
             maximumFractionDigits: 0,
           }}
-          // Trend: -1 = durasi dipercepat (untuk scrub), 1 = normal.
-          trend={durationMs <= 300 ? -1 : 1}
+          transformTiming={{ duration: durationMs, easing: TIMING_EASING }}
+          spinTiming={{ duration: durationMs, easing: TIMING_EASING }}
         />
       ) : (
         // Frame pertama: tampil apa adanya. suppressHydrationWarning karena

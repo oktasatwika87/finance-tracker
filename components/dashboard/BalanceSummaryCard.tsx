@@ -52,7 +52,7 @@ export function BalanceSummaryCard({
           label="Pemasukan"
           value={totalIncome}
           icon={ArrowUpRight}
-          colorVar="--color-income"
+          colorVar="--income"
           widthPct={incomeWidth}
           reducedMotion={!!reducedMotion}
         />
@@ -60,7 +60,7 @@ export function BalanceSummaryCard({
           label="Pengeluaran"
           value={totalExpense}
           icon={ArrowDownLeft}
-          colorVar="--color-expense"
+          colorVar="--expense"
           widthPct={expenseWidth}
           reducedMotion={!!reducedMotion}
         />

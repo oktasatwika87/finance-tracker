@@ -8,7 +8,6 @@ import { getToday } from '@/lib/date';
 // (user_id IS NULL) + milik sendiri.
 export default async function TransactionsPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
 
   const [transactionsResult, categoriesResult] = await Promise.all([
     supabase
@@ -24,10 +23,9 @@ export default async function TransactionsPage() {
 
   return (
     <div className="px-4 md:px-6 py-5 md:py-6 max-w-[1100px] mx-auto">
-      <h1 className="mt-0 mb-1 text-[22px] font-semibold tracking-tight">
+      <h1 className="mt-0 mb-5 text-[22px] font-semibold tracking-tight">
         Transaksi
       </h1>
-      <p className="mt-0 mb-5 text-sm text-fg-muted">{user?.email}</p>
 
       {transactionsResult.error && (
         <p className="text-expense text-sm" role="alert">

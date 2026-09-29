@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { createClient } from '@/lib/supabase/server';
 import {
   getMonthRange,
@@ -34,7 +35,6 @@ function categoryName(row: TransactionRow): string {
 }
 
 // Label bulan sekarang dalam Bahasa Indonesia.
-// Pakai en-CA buat dapet YYYY-MM-DD dulu, terus ke Date & format lagi.
 const monthLongFmt = new Intl.DateTimeFormat('id-ID', {
   month: 'long',
   year: 'numeric',
@@ -46,12 +46,12 @@ const monthLongFmt = new Intl.DateTimeFormat('id-ID', {
 // Agregasi dilakukan di JS — di luar scope pakai RPC/function SQL.
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
 
   const monthRange = getMonthRange(0);
   const lastNMonths = getLastNMonths(6);
   const queryStart = lastNMonths[0].start;
   const queryEnd = lastNMonths[lastNMonths.length - 1].end;
+  const today = getToday();
 
   // Paralel: transactions + insight terakhir.
   const [txResult, insightResult] = await Promise.all([
@@ -84,8 +84,15 @@ export default async function DashboardPage() {
   }
 
   const rows = (txResult.data ?? []) as TransactionRow[];
+
+  // Konsistensi angka "bulan ini": cuma transaksi s.d. hari ini. Kalau
+  // gak, kartu saldo/arus kas bisa beda dari SpendingPaceCard kalau ada
+  // transaksi bertanggal masa depan.
   const thisMonthRows = rows.filter(
-    (r) => r.date >= monthRange.start && r.date <= monthRange.end
+    (r) =>
+      r.date >= monthRange.start &&
+      r.date <= monthRange.end &&
+      r.date <= today
   );
 
   // Total income/expense bulan ini.
@@ -109,6 +116,7 @@ export default async function DashboardPage() {
     .sort((a, b) => b.amount - a.amount);
 
   // Trend per bulan: filter rows by month range lalu sum income/expense.
+  // Pakai rows lengkap (bukan thisMonthRows) karena ini multi-bulan.
   const monthlyTrend = lastNMonths.map((m) => {
     let income = 0;
     let expense = 0;
@@ -121,10 +129,9 @@ export default async function DashboardPage() {
   });
 
   // Spending pace: butuh transaksi bulan ini + bulan lalu.
-  // Karena query di atas udah cover 6 bulan, aman untuk dipake.
-  const points = buildSpendingPace(rows, getToday());
+  // buildSpendingPace udah filter date <= today internal.
+  const points = buildSpendingPace(rows, today);
 
-  const today = getToday();
   const hasTransactions = rows.length > 0;
 
   // Label bulan header (mis. "September 2026").
@@ -132,21 +139,29 @@ export default async function DashboardPage() {
 
   return (
     <div className="px-4 md:px-6 py-5 md:py-6 max-w-[1200px] mx-auto">
-      {/* Header: judul + nama bulan */}
+      {/* Header: judul + nama bulan. Email sudah di header layout. */}
       <header className="mb-5">
         <h1 className="mt-0 mb-0.5 text-[22px] font-semibold tracking-tight">
           Ringkasan
         </h1>
-        <p className="mt-0 text-sm text-fg-muted">
-          {monthLabel} · {user?.email}
-        </p>
+        <p className="mt-0 text-sm text-fg-muted">{monthLabel}</p>
       </header>
 
       {hasTransactions ? (
-        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-4">
-          {/* Mobile order: header → Pace → Insight → Balance → Category → Trend */}
-          <div className="lg:hidden flex flex-col gap-4">
+        // Satu grid (mobile-first). Order kartu sama di mobile & desktop;
+        // kelas lg:col-span-* yang ngatur tata letak di layar besar.
+        // .stagger + inline style --i bikin fade-up berurutan 60ms.
+        <div
+          className="stagger grid grid-cols-1 gap-4 lg:grid-cols-12"
+          style={{ '--i': 0 } as CSSProperties}
+        >
+          <div style={{ '--i': 0 } as CSSProperties}>
             <SpendingPaceCard points={points} today={today} />
+          </div>
+          <div
+            className="flex flex-col gap-4 lg:col-span-4"
+            style={{ '--i': 1 } as CSSProperties}
+          >
             <InsightTeaser
               insight={
                 insightResult.data
@@ -162,42 +177,15 @@ export default async function DashboardPage() {
               totalExpense={totalExpense}
               balance={balance}
             />
+          </div>
+          <div className="lg:col-span-6" style={{ '--i': 2 } as CSSProperties}>
             <CategoryBreakdown
               data={expenseByCategory}
               totalExpense={totalExpense}
             />
-            <MonthlyTrendChart data={monthlyTrend} />
           </div>
-
-          {/* Desktop order: 12-col grid */}
-          <div className="hidden lg:grid lg:grid-cols-12 lg:gap-4 lg:auto-rows-min">
-            <SpendingPaceCard points={points} today={today} />
-            <div className="lg:col-span-4 flex flex-col gap-4">
-              <InsightTeaser
-                insight={
-                  insightResult.data
-                    ? {
-                        content: insightResult.data.content,
-                        created_at: insightResult.data.created_at,
-                      }
-                    : null
-                }
-              />
-              <BalanceSummaryCard
-                totalIncome={totalIncome}
-                totalExpense={totalExpense}
-                balance={balance}
-              />
-            </div>
-            <div className="lg:col-span-6">
-              <CategoryBreakdown
-                data={expenseByCategory}
-                totalExpense={totalExpense}
-              />
-            </div>
-            <div className="lg:col-span-6">
-              <MonthlyTrendChart data={monthlyTrend} />
-            </div>
+          <div className="lg:col-span-6" style={{ '--i': 3 } as CSSProperties}>
+            <MonthlyTrendChart data={monthlyTrend} />
           </div>
         </div>
       ) : (

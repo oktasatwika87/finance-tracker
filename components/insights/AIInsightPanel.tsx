@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Sparkles, AlertCircle, RefreshCw, ArrowRight, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
@@ -28,11 +28,6 @@ const LOADING_STAGES = [
 ];
 
 // Reveal per kata — stagger adaptif: total ≤ ~1.6 detik.
-function splitWords(text: string): string[] {
-  // Whitespace dipisah; baris baru diperlakukan sebagai delimiter kata.
-  return text.split(/\s+/).filter(Boolean);
-}
-
 function revealStagger(wordCount: number): number {
   return Math.min(35, 1600 / Math.max(1, wordCount));
 }
@@ -40,28 +35,32 @@ function revealStagger(wordCount: number): number {
 // Plain-text reveal: string di-split jadi span per kata. React auto-escape
 // setiap text node, JANGAN pake dangerouslySetInnerHTML karena output
 // Gemini dianggap untrusted (note user ikut masuk prompt).
+//
+// Spasi dipisah sebagai teks node di luar motion.span — kalau diletakkan
+// di dalam span inline-block, spasi bisa ditelan whitespace-collapse rule.
 function RevealText({ text }: { text: string }) {
-  const words = useMemo(() => splitWords(text), [text]);
+  const words = text.split(/\s+/).filter(Boolean);
   const stagger = revealStagger(words.length);
 
   return (
     <p className="m-0 text-[15px] leading-relaxed text-fg whitespace-pre-wrap">
       <span aria-hidden>
         {words.map((w, i) => (
-          <motion.span
-            key={i}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: 0.35,
-              delay: i * (stagger / 1000),
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            className="inline-block"
-          >
-            {w}
-            {i < words.length - 1 ? ' ' : ''}
-          </motion.span>
+          <Fragment key={i}>
+            <motion.span
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.35,
+                delay: i * (stagger / 1000),
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="inline-block"
+            >
+              {w}
+            </motion.span>
+            {i < words.length - 1 ? ' ' : null}
+          </Fragment>
         ))}
       </span>
       {/* Salin utuh untuk screen reader (mode polite). */}
@@ -92,26 +91,16 @@ export function AIInsightPanel({ initialInsight }: Props) {
   const [insight, setInsight] = useState<Insight | null>(initialInsight);
   const [status, setStatus] = useState<Status>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Tahap loading — naik monoton, berhenti di indeks terakhir, reset
+  // oleh handleGenerate() (bukan effect) supaya gak double-state update.
   const [loadingStage, setLoadingStage] = useState(0);
   // Trigger reveal per kata HANYA untuk insight yang baru jadi.
   // Cache/cooldown/initial → fade biasa (animasi cuma untuk "new").
   const [revealKey, setRevealKey] = useState<string | null>(null);
-
-  // Ganti teks tahap tiap ±1.2 detik selama loading. Reset ke 0 saat
-  // keluar dari loading (kalau user klik lagi, siklus mulai dari awal).
-  // setLoadingStage di sini memang synchronous di effect — itu disengaja
-  // (kunci siklus = status), bukan render bertingkat.
-  useEffect(() => {
-    if (status !== 'loading') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLoadingStage(0);
-      return;
-    }
-    const interval = setInterval(() => {
-      setLoadingStage((s) => (s + 1) % LOADING_STAGES.length);
-    }, 1200);
-    return () => clearInterval(interval);
-  }, [status]);
+  // "X dari Y" disimpan sebagai angka, bukan string yang di-parse regex
+  // di komponen child.
+  const [fewCurrent, setFewCurrent] = useState<number | null>(null);
+  const [fewMin, setFewMin] = useState<number | null>(null);
 
   const isDisabled =
     status === 'loading' ||
@@ -119,8 +108,13 @@ export function AIInsightPanel({ initialInsight }: Props) {
     status === 'daily_cap';
 
   async function handleGenerate() {
+    // Reset siklus loading ke tahap 0 SEBELUM setStatus('loading') —
+    // supaya gak ada flash teks tahap akhir saat klik ulang.
+    setLoadingStage(0);
     setStatus('loading');
     setErrorMsg(null);
+    setFewCurrent(null);
+    setFewMin(null);
 
     let res: Response;
     try {
@@ -158,12 +152,14 @@ export function AIInsightPanel({ initialInsight }: Props) {
           : 'Validasi gagal';
       if (msg.includes('data belum cukup')) {
         setStatus('too_few_data');
-        setErrorMsg(
+        if (
           typeof data.currentTxCount === 'number' &&
-            typeof data.minTxCount === 'number'
-            ? `${data.currentTxCount} dari ${data.minTxCount}`
-            : msg
-        );
+          typeof data.minTxCount === 'number'
+        ) {
+          setFewCurrent(data.currentTxCount);
+          setFewMin(data.minTxCount);
+        }
+        setErrorMsg(msg);
         return;
       }
       setStatus('error');
@@ -189,21 +185,46 @@ export function AIInsightPanel({ initialInsight }: Props) {
     setErrorMsg(fallback);
   }
 
+  const isLoading = status === 'loading';
+
   return (
-    <Card className="relative">
-      {/* Gradient border statis di sekeliling kartu (gak berputar saat idle). */}
+    <Card className="relative overflow-hidden">
+      {/* Border gradient berputar saat loading, statis saat idle.
+          Wrapper overflow-hidden supaya conic-gradient yang di-rotate
+          inset -50% gak ngalir ke luar kartu. */}
       <div
         aria-hidden
-        className="absolute inset-0 rounded-[20px] pointer-events-none"
+        className={[
+          'absolute inset-0 rounded-[20px] pointer-events-none',
+          isLoading ? 'opacity-95' : 'opacity-60',
+          'transition-opacity duration-200',
+        ].join(' ')}
         style={{
           padding: 1,
           background: 'var(--ai-gradient)',
           WebkitMask:
             'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
+          mask:
+            'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
           WebkitMaskComposite: 'xor',
           maskComposite: 'exclude',
-          opacity: status === 'loading' ? 0.95 : 0.6,
-          transition: 'opacity 200ms',
+        }}
+      />
+      {/* Lingkaran conic-gradient di belakang konten. Di-rotate
+          (transform: rotate) pakai animasi spin HANYA saat loading. */}
+      <div
+        aria-hidden
+        className="absolute"
+        style={{
+          top: '-50%',
+          left: '-50%',
+          right: '-50%',
+          bottom: '-50%',
+          background:
+            'conic-gradient(from 0deg, transparent 0deg, var(--brand) 90deg, #1fa3c4 180deg, #9085e9 270deg, transparent 360deg)',
+          opacity: isLoading ? 1 : 0,
+          transition: 'opacity 250ms',
+          animation: isLoading ? 'spin 2.4s linear infinite' : 'none',
         }}
       />
 
@@ -232,7 +253,7 @@ export function AIInsightPanel({ initialInsight }: Props) {
                 : 'bg-brand text-on-brand hover:opacity-95',
             ].join(' ')}
           >
-            {status === 'loading' ? (
+            {isLoading ? (
               <>
                 <span
                   aria-hidden
@@ -250,11 +271,19 @@ export function AIInsightPanel({ initialInsight }: Props) {
         </div>
 
         {/* region aria-live: screen reader akan membacakan insight baru
-            saat muncul. */}
+            saat muncul. Cukuo satu region di sini. */}
         <div aria-live="polite" className="mt-4">
           <AnimatePresence mode="wait" initial={false}>
-            {status === 'loading' ? (
-              <LoadingState key="loading" stage={LOADING_STAGES[loadingStage]} />
+            {isLoading ? (
+              <LoadingState
+                key="loading"
+                stage={LOADING_STAGES[loadingStage]}
+                onAdvance={() =>
+                  setLoadingStage((s) =>
+                    Math.min(s + 1, LOADING_STAGES.length - 1)
+                  )
+                }
+              />
             ) : insight ? (
               <InsightState
                 key={`insight-${revealKey ?? 'cached'}`}
@@ -272,7 +301,8 @@ export function AIInsightPanel({ initialInsight }: Props) {
           {status === 'too_few_data' && (
             <TooFewDataMessage
               key="few"
-              errorMsg={errorMsg}
+              current={fewCurrent}
+              min={fewMin}
             />
           )}
           {status === 'daily_cap' && (
@@ -289,7 +319,21 @@ export function AIInsightPanel({ initialInsight }: Props) {
   );
 }
 
-function LoadingState({ stage }: { stage: string }) {
+// LoadingState: pakai setInterval internal untuk naikkan stage monoton.
+// Naik disikat oleh Math.min di parent — jadi gak pernah wrap ke 0.
+// Interval dimulai ulang kalau komponen mount ulang (key="loading" di
+// AnimatePresence memicu unmount/remount setiap kali loading dinyalakan).
+function LoadingState({
+  stage,
+  onAdvance,
+}: {
+  stage: string;
+  onAdvance: () => void;
+}) {
+  useEffect(() => {
+    const interval = setInterval(onAdvance, 1200);
+    return () => clearInterval(interval);
+  }, [onAdvance]);
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -302,9 +346,7 @@ function LoadingState({ stage }: { stage: string }) {
         <Skeleton className="h-4 w-[88%]" />
         <Skeleton className="h-4 w-[72%]" />
       </div>
-      <div className="mt-4 text-[13px] text-fg-muted" aria-live="polite">
-        {stage}
-      </div>
+      <div className="mt-4 text-[13px] text-fg-muted">{stage}</div>
     </motion.div>
   );
 }
@@ -398,15 +440,17 @@ function StatusMessage({
   );
 }
 
-function TooFewDataMessage({ errorMsg }: { errorMsg: string | null }) {
-  // Parse "X dari Y" dari errorMsg.
-  const m = errorMsg?.match(/^(\d+)\s+dari\s+(\d+)$/);
-  const current = m ? Number(m[1]) : null;
-  const min = m ? Number(m[2]) : null;
-  const pct =
-    current != null && min != null && min > 0
-      ? Math.min(100, Math.round((current / min) * 100))
-      : 0;
+function TooFewDataMessage({
+  current,
+  min,
+}: {
+  current: number | null;
+  min: number | null;
+}) {
+  const hasNumbers = current != null && min != null && min > 0;
+  const pct = hasNumbers
+    ? Math.min(100, Math.round((current! / min!) * 100))
+    : 0;
 
   return (
     <motion.div
@@ -417,11 +461,11 @@ function TooFewDataMessage({ errorMsg }: { errorMsg: string | null }) {
       className="mt-4 text-[13px]"
     >
       <div className="text-fg-muted">
-        {m
+        {hasNumbers
           ? `Baru ada ${current} dari minimal ${min} transaksi dalam 30 hari terakhir`
           : 'Data belum cukup untuk dianalisis'}
       </div>
-      {m && (
+      {hasNumbers && (
         <>
           <div className="mt-2 h-1.5 rounded-full bg-surface-sunken overflow-hidden">
             <motion.div
