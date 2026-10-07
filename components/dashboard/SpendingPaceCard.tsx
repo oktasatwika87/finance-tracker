@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useReducedMotion } from 'motion/react';
 import {
   Area,
   CartesianGrid,
@@ -15,7 +14,11 @@ import {
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
-import { getSpendingDelta, type SpendingPoint } from '@/lib/spending-pace';
+import {
+  getSpendingComparison,
+  type SpendingPace,
+} from '@/lib/spending-pace';
+import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 
 const formatIDR = new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -36,10 +39,15 @@ const monthFmt = new Intl.DateTimeFormat('id-ID', {
   timeZone: 'UTC',
 });
 
+// Cuma nama bulan ("Sep") buat label pembanding.
+const monthOnlyFmt = new Intl.DateTimeFormat('id-ID', {
+  month: 'short',
+  timeZone: 'UTC',
+});
+
 type Props = {
-  points: SpendingPoint[];
-  today: string; // YYYY-MM-DD di APP_TIMEZONE
-  stagger?: string;
+  pace: SpendingPace;
+  today: string; // YYYY-MM-DD dari getToday() di server
 };
 
 // Parse "YYYY-MM-DD" → { y, m, d } angka.
@@ -55,17 +63,18 @@ function dateFromYmd(s: string): Date {
 }
 
 // "Pengeluaran bulan ini" — kartu utama dashboard.
-// Header: angka besar (AnimatedNumber) + delta vs bulan lalu.
+// Header: angka besar (AnimatedNumber) + pembanding vs bulan lalu.
 // Chart: dua garis (current solid + previous dashed), area gradient di
 // bawah current. Scrub: angka di header ikut berubah sesuai tanggal
 // yang di-hover/geser; active dot di garis current jadi penanda visual.
 //
 // Hover masa depan (day > hari ini) diperlakukan sebagai hari ini:
 // angka & label gak boleh nunjuk tanggal yang belum terjadi.
-export function SpendingPaceCard({ points, today, stagger }: Props) {
-  const reducedMotion = useReducedMotion();
+export function SpendingPaceCard({ pace, today }: Props) {
+  const reducedMotion = usePrefersReducedMotion();
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
 
+  const { points } = pace;
   const { d: todayDay } = parseYmd(today);
 
   // Recharts ngirim data sebagai object dengan key numeric. day jadi X axis.
@@ -79,55 +88,63 @@ export function SpendingPaceCard({ points, today, stagger }: Props) {
     [points]
   );
 
-  // Header default: cumulative sampai hari ini.
-  const {
-    current: headerCurrent,
-    previous: headerPrevious,
-  } = getSpendingDelta(points, today);
-
   // Clamp hoveredDay ke hari ini supaya gak nunjuk masa depan.
   const effectiveDay =
     hoveredDay != null && hoveredDay <= todayDay ? hoveredDay : todayDay;
-  const hoveredPoint = points.find((p) => p.day === effectiveDay);
+  const effectivePoint = points[effectiveDay - 1];
 
-  const displayValue = hoveredPoint?.current ?? headerCurrent;
-  // previous di header: kalau lagi scrub, pakai previous di tanggal itu;
-  // kalau gak, pakai matchedDay (hari ini atau clamp ke tanggal terakhir
-  // bulan lalu kalau bulan lalu lebih pendek).
-  const displayPrevious =
-    hoveredDay != null && hoveredDay <= todayDay
-      ? (hoveredPoint?.previous ?? 0)
-      : headerPrevious;
+  // T = bulan ini s.d. effectiveDay, L = bulan lalu s.d. tanggal yang sama.
+  const {
+    current: displayValue,
+    previous: displayPrevious,
+    matchedDay,
+  } = getSpendingComparison(pace, effectiveDay);
 
-  // Tanggal kalender untuk label "s.d. X" — Date UTC biar konsisten
-  // lintas timezone aplikasi (lihat monthFmt timeZone: 'UTC' di atas).
-  const displayDate = hoveredPoint?.date ?? today;
-  const labelDate = dateFromYmd(displayDate);
+  // Bulan lalu dianggap ada data kalau sebulan penuhnya punya pengeluaran,
+  // walau s.d. tanggal ini masih 0.
+  const hasPrevious = pace.prevMonthTotal > 0;
+
+  const labelDate = dateFromYmd(effectivePoint?.date ?? today);
+  const prevMonthLabel = monthOnlyFmt.format(
+    new Date(Date.UTC(pace.prevYear, pace.prevMonth - 1, 1))
+  );
+  const compareRange =
+    matchedDay > 1 ? `1–${matchedDay} ${prevMonthLabel}` : `1 ${prevMonthLabel}`;
 
   const delta = displayValue - displayPrevious;
-  const deltaPct =
-    displayPrevious > 0 ? Math.round((delta / displayPrevious) * 100) : 0;
 
-  // Label delta: kalimat ngikut nilai display (yg lagi di-scrub atau hari ini).
   let deltaLabel: string;
-  if (displayPrevious === 0) {
+  if (!hasPrevious) {
     deltaLabel = 'Belum ada data bulan lalu untuk dibandingkan';
   } else if (delta < 0) {
-    deltaLabel = `${formatIDR.format(Math.abs(delta)).replace(/^-/, '')} lebih hemat dari bulan lalu`;
+    deltaLabel = `${formatIDR.format(-delta)} lebih hemat dari bulan lalu`;
   } else if (delta > 0) {
-    deltaLabel = `${formatIDR.format(delta)} lebih boros dari bulan lalu`;
+    deltaLabel = `${formatIDR.format(delta)} lebih banyak dari bulan lalu`;
   } else {
     deltaLabel = 'Sama dengan bulan lalu';
   }
 
-  const isIncome = delta <= 0;
-  const deltaColorClass = isIncome ? 'text-income' : 'text-expense';
-  const DeltaIcon = isIncome ? ArrowDownRight : ArrowUpRight;
+  // Persen cuma kalau L > 0.
+  let deltaPctLabel: string | null = null;
+  if (hasPrevious && displayPrevious > 0 && delta !== 0) {
+    const pct = (delta / displayPrevious) * 100;
+    deltaPctLabel =
+      Math.abs(pct) < 1
+        ? '<1%'
+        : `${pct > 0 ? '+' : '−'}${Math.round(Math.abs(pct))}%`;
+  }
+
+  const deltaColorClass = !hasPrevious || delta === 0
+    ? 'text-fg-muted'
+    : delta < 0
+      ? 'text-income'
+      : 'text-expense';
+  const DeltaIcon = delta < 0 ? ArrowDownRight : ArrowUpRight;
 
   // Ringkasan sr-only untuk screen reader.
-  const srSummary = `Pengeluaran bulan ini ${formatIDR.format(displayValue)} sampai tanggal ${effectiveDay} ${monthFmt.format(
-    labelDate
-  )}; bulan lalu ${formatIDR.format(displayPrevious)} di tanggal yang sama.`;
+  const srSummary = hasPrevious
+    ? `Pengeluaran bulan ini ${formatIDR.format(displayValue)} sampai ${monthFmt.format(labelDate)}; bulan lalu ${formatIDR.format(displayPrevious)} di tanggal ${compareRange}.`
+    : `Pengeluaran bulan ini ${formatIDR.format(displayValue)} sampai ${monthFmt.format(labelDate)}. Belum ada data bulan lalu.`;
 
   // Recharts 3 kirim activeTooltipIndex sebagai STRING, bukan number.
   // (Lihat node_modules/recharts/es6/state/selectors/selectors.js —
@@ -179,10 +196,8 @@ export function SpendingPaceCard({ points, today, stagger }: Props) {
     );
   };
 
-  const hasPrevious = headerPrevious > 0 || points.some((p) => (p.previous ?? 0) > 0);
-
   return (
-    <Card className={`flex flex-col ${stagger ?? ''}`}>
+    <Card className="flex flex-col">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="min-w-0">
           <div className="text-[13px] text-fg-muted">Pengeluaran bulan ini</div>
@@ -197,24 +212,19 @@ export function SpendingPaceCard({ points, today, stagger }: Props) {
             <AnimatedNumber value={displayValue} durationMs={250} />
           </div>
           <div
-            className={[
-              'mt-2 inline-flex items-center gap-1.5 text-[13px]',
-              displayPrevious === 0 ? 'text-fg-muted' : deltaColorClass,
-            ].join(' ')}
+            className={`mt-2 inline-flex items-center gap-1.5 text-[13px] ${deltaColorClass}`}
           >
-            {displayPrevious > 0 && (
+            {hasPrevious && delta !== 0 && (
               <DeltaIcon className="w-3.5 h-3.5" aria-hidden />
             )}
             <span>{deltaLabel}</span>
-            {displayPrevious > 0 && delta !== 0 && (
-              <span className="text-fg-subtle tabular">
-                ({deltaPct > 0 ? '+' : ''}
-                {deltaPct}%)
-              </span>
+            {deltaPctLabel && (
+              <span className="text-fg-muted tabular">({deltaPctLabel})</span>
             )}
           </div>
-          <div className="mt-0.5 text-[12px] text-fg-subtle">
+          <div className="mt-0.5 text-[12px] text-fg-muted">
             s.d. {monthFmt.format(labelDate)}
+            {hasPrevious && `, dibanding ${compareRange}`}
           </div>
         </div>
       </div>
@@ -239,7 +249,7 @@ export function SpendingPaceCard({ points, today, stagger }: Props) {
         )}
       </div>
 
-      <div className="relative overflow-hidden" style={{ height: 220 }}>
+      <div className="relative h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={chartData}
@@ -272,6 +282,7 @@ export function SpendingPaceCard({ points, today, stagger }: Props) {
               tickLine={false}
               axisLine={false}
               interval={0}
+              padding={{ left: 8 }}
             />
             <YAxis
               orientation="right"

@@ -128,9 +128,9 @@ export default async function DashboardPage() {
     return { month: m.label, income, expense };
   });
 
-  // Spending pace: butuh transaksi bulan ini + bulan lalu.
-  // buildSpendingPace udah filter date <= today internal.
-  const points = buildSpendingPace(rows, today);
+  // Spending pace: bulan ini & bulan lalu dihitung terpisah di
+  // buildSpendingPace, transaksi setelah hari ini diabaikan.
+  const pace = buildSpendingPace(rows, today);
 
   const hasTransactions = rows.length > 0;
 
@@ -155,7 +155,7 @@ export default async function DashboardPage() {
           className="grid grid-cols-1 gap-4 lg:grid-cols-12"
         >
           <div className="lg:col-span-8 stagger" style={{ '--i': 0 } as CSSProperties}>
-            <SpendingPaceCard points={points} today={today} stagger="stagger" />
+            <SpendingPaceCard pace={pace} today={today} />
           </div>
           <div
             className="flex flex-col gap-4 lg:col-span-4 *:h-full"

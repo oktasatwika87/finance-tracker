@@ -1,19 +1,17 @@
 // SpendingPaceCard butuh dua garis kumulatif: bulan ini & bulan lalu,
-// di-snap ke tanggal yang sama supaya delta di header masuk akal.
+// di-snap ke tanggal yang sama supaya pembanding di header masuk akal.
 //
 // Aturan:
-// - Hari ini (APP_TIMEZONE) adalah batas atas: transaksi setelahnya
-//   diabaikan, konsisten dengan guard insight.
-// - current = kumulatif expense bulan ini per tanggal 1..daysInMonth,
+// - Tanggal diperlakukan sebagai tanggal kalender (string YYYY-MM-DD).
+//   `today` datang dari getToday() di server.
+// - Transaksi setelah hari ini diabaikan, konsisten dengan guard insight.
+// - current = kumulatif expense BULAN INI saja, mulai 0 di tanggal 1,
 //   null setelah hari ini.
-// - previous = kumulatif expense bulan lalu di tanggal yang sama,
+// - previous = kumulatif expense BULAN LALU saja di tanggal yang sama,
 //   null kalau bulan lalu gak punya tanggal itu (mis. Feb utk day 30/31).
 //
-// Header delta memakai logika "clamp": kalau bulan lalu lebih pendek,
-// pakai tanggal terakhirnya. Ini hanya untuk teks delta, BUKAN untuk
-// chart (di chart titik setelahnya tetap null).
-
-import { getTimezone } from './date';
+// Pembanding header pakai "clamp": kalau bulan lalu lebih pendek,
+// pakai tanggal terakhirnya. Ini cuma untuk teks, bukan chart.
 
 export type SpendingTx = {
   amount: number;
@@ -26,6 +24,22 @@ export type SpendingPoint = {
   date: string; // YYYY-MM-DD
   current: number | null;
   previous: number | null;
+};
+
+export type SpendingPace = {
+  points: SpendingPoint[];
+  // Bulan & tahun bulan lalu, buat label "dibanding 1–7 Sep".
+  prevYear: number;
+  prevMonth: number; // 1-12
+  daysPrev: number;
+  // Total expense sebulan penuh bulan lalu. 0 = bulan lalu kosong.
+  prevMonthTotal: number;
+};
+
+export type SpendingComparison = {
+  current: number; // T
+  previous: number; // L
+  matchedDay: number; // tanggal bulan lalu yang dipakai buat L
 };
 
 function parseYmd(s: string): { y: number; m: number; d: number } {
@@ -42,112 +56,69 @@ function daysInMonth(year: number, month1to12: number): number {
   return new Date(Date.UTC(year, month1to12, 0)).getUTCDate();
 }
 
-function compareYmd(a: string, b: string): number {
-  // YYYY-MM-DD banding lexicographic aman karena format ISO.
-  if (a < b) return -1;
-  if (a > b) return 1;
-  return 0;
+// Jumlah expense per tanggal (1..31) untuk satu bulan, cuma s.d. today.
+function dailyTotals(
+  txs: SpendingTx[],
+  year: number,
+  month: number,
+  today: string
+): number[] {
+  const prefix = `${year}-${String(month).padStart(2, '0')}-`;
+  const daily = new Array<number>(32).fill(0);
+  for (const t of txs) {
+    if (t.type !== 'expense') continue;
+    if (!t.date.startsWith(prefix)) continue;
+    if (t.date > today) continue;
+    const d = Number(t.date.slice(8, 10));
+    if (d >= 1 && d <= 31) daily[d] += t.amount;
+  }
+  return daily;
 }
 
 // Bangun deret harian { day, date, current, previous }.
 //
-// txs: transaksi 60+ hari terakhir (cukup bulan ini + bulan lalu),
-// di-filter dari sisi pemanggil. Di sini gak import Supabase biar pure
-// & gampang dites.
-export function buildSpendingPace(
-  txs: SpendingTx[],
-  today: string,
-  tz: string = getTimezone()
-): SpendingPoint[] {
-  // Anchor hari ini di timezone aplikasi (bukan UTC). today sudah
-  // string YYYY-MM-DD hasil helper getToday().
-  void tz;
+// txs: transaksi beberapa bulan terakhir, boleh campur bulan lain;
+// di sini dipisah per bulan. Gak import Supabase biar pure & gampang dites.
+export function buildSpendingPace(txs: SpendingTx[], today: string): SpendingPace {
   const { y: ty, m: tm, d: todayDay } = parseYmd(today);
-
-  // Bulan ini.
   const daysThis = daysInMonth(ty, tm);
 
   // Bulan lalu: mundur satu bulan, year-wrap kalau perlu.
-  let prevY = ty;
-  let prevM = tm - 1;
-  if (prevM < 1) {
-    prevM = 12;
-    prevY -= 1;
-  }
-  const daysPrev = daysInMonth(prevY, prevM);
+  const prevYear = tm === 1 ? ty - 1 : ty;
+  const prevMonth = tm === 1 ? 12 : tm - 1;
+  const daysPrev = daysInMonth(prevYear, prevMonth);
 
-  // Hanya expense, hanya yg tanggalnya valid (di bulan ini atau bulan lalu),
-  // dan tidak melebihi hari ini.
-  const inRange = (date: string): boolean => {
-    if (compareYmd(date, today) > 0) return false;
-    const { y, m, d } = parseYmd(date);
-    // bulan ini
-    if (y === ty && m === tm && d >= 1 && d <= daysThis) return true;
-    // bulan lalu
-    if (y === prevY && m === prevM && d >= 1 && d <= daysPrev) return true;
-    return false;
-  };
-
-  const filtered = txs.filter(
-    (t) => t.type === 'expense' && inRange(t.date)
-  );
-
-  // Bangun cumulative per hari.
-  const cumCurrent = (day: number): number => {
-    const cutoff = formatYmd(ty, tm, day);
-    let sum = 0;
-    for (const t of filtered) {
-      if (t.date <= cutoff) sum += t.amount;
-    }
-    return sum;
-  };
-  const cumPrevious = (day: number): number => {
-    // Day > daysPrev → gak ada tanggal di bulan lalu, return 0 (tidak dipake).
-    if (day > daysPrev) return 0;
-    const cutoff = formatYmd(prevY, prevM, day);
-    let sum = 0;
-    for (const t of filtered) {
-      if (t.date <= cutoff) sum += t.amount;
-    }
-    return sum;
-  };
+  const thisDaily = dailyTotals(txs, ty, tm, today);
+  const prevDaily = dailyTotals(txs, prevYear, prevMonth, today);
 
   const points: SpendingPoint[] = [];
+  let cumThis = 0;
+  let cumPrev = 0;
   for (let day = 1; day <= daysThis; day++) {
-    const isAfterToday = day > todayDay;
+    cumThis += thisDaily[day];
+    if (day <= daysPrev) cumPrev += prevDaily[day];
     points.push({
       day,
       date: formatYmd(ty, tm, day),
-      current: isAfterToday ? null : cumCurrent(day),
-      previous: day > daysPrev ? null : cumPrevious(day),
+      current: day > todayDay ? null : cumThis,
+      previous: day > daysPrev ? null : cumPrev,
     });
   }
-  return points;
+
+  let prevMonthTotal = 0;
+  for (let day = 1; day <= daysPrev; day++) prevMonthTotal += prevDaily[day];
+
+  return { points, prevYear, prevMonth, daysPrev, prevMonthTotal };
 }
 
-// Clamp helper untuk delta header: kalau bulan lalu lebih pendek dari
-// hari ini, pakai tanggal terakhir bulan lalu sebagai pembanding.
-// Return: { currentCumulative, previousCumulativeAtSameDay }.
-export function getSpendingDelta(
-  points: SpendingPoint[],
-  today: string
-): { current: number; previous: number; matchedDay: number } {
-  const { d: todayDay } = parseYmd(today);
-  const todayPoint = points.find((p) => p.day === todayDay);
-  const current = todayPoint?.current ?? 0;
-
-  // Cari previous non-null terakhir ≤ hari ini.
-  let previous = 0;
-  let matchedDay = 0;
-  for (let i = todayDay - 1; i >= 1; i--) {
-    const p = points[i - 1];
-    if (p && p.previous != null) {
-      previous = p.previous;
-      matchedDay = i;
-      break;
-    }
-  }
-
-  // Kalau gak ketemu sama sekali (bulan lalu kosong total), matchedDay tetap 0.
+// T = bulan ini s.d. `day`, L = bulan lalu s.d. tanggal yang sama
+// (paling jauh hari terakhir bulan lalu).
+export function getSpendingComparison(
+  pace: SpendingPace,
+  day: number
+): SpendingComparison {
+  const current = pace.points[day - 1]?.current ?? 0;
+  const matchedDay = Math.min(day, pace.daysPrev);
+  const previous = pace.points[matchedDay - 1]?.previous ?? 0;
   return { current, previous, matchedDay };
 }
