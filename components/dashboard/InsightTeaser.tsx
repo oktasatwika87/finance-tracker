@@ -74,7 +74,7 @@ export function InsightTeaser({
               {insight.content}
             </p>
             <div className="mt-3 flex items-center justify-between">
-              <span className="text-[12px] text-fg-subtle">
+              <span className="text-[12px] text-fg-muted">
                 {relativeTime(insight.created_at)}
               </span>
               <Link

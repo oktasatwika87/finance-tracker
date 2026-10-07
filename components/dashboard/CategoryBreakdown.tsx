@@ -47,7 +47,7 @@ export function CategoryBreakdown({
         </div>
         {/* Empty state di tengah sisa ruang kartu. */}
         <div className="flex flex-1 items-center justify-center py-6">
-          <p className="text-sm text-fg-subtle m-0">
+          <p className="text-sm text-fg-muted m-0">
             Belum ada pengeluaran bulan ini.
           </p>
         </div>

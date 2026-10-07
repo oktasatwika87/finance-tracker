@@ -221,7 +221,7 @@ export function AIInsightPanel({ initialInsight }: Props) {
           right: '-50%',
           bottom: '-50%',
           background:
-            'conic-gradient(from 0deg, transparent 0deg, var(--brand) 90deg, #1fa3c4 180deg, #9085e9 270deg, transparent 360deg)',
+            'conic-gradient(from 0deg, transparent 0deg, var(--brand) 90deg, var(--cat-6) 180deg, var(--cat-3) 270deg, transparent 360deg)',
           opacity: isLoading ? 1 : 0,
           transition: 'opacity 250ms',
           animation: isLoading ? 'spin 2.4s linear infinite' : 'none',
@@ -377,7 +377,7 @@ function InsightState({
       )}
 
       <div className="mt-4 flex items-center gap-2 flex-wrap">
-        <span className="text-[12px] text-fg-subtle tabular">
+        <span className="text-[12px] text-fg-muted tabular">
           Periode {insight.period_start} – {insight.period_end} · dibuat{' '}
           {relativeTime(insight.created_at)}
         </span>
@@ -389,7 +389,7 @@ function InsightState({
       </div>
 
       {isCached && (
-        <p className="mt-2 text-[12px] text-fg-subtle m-0">
+        <p className="mt-2 text-[12px] text-fg-muted m-0">
           Analisis baru bisa dibuat setelah ada transaksi baru atau 24 jam (
           {dateTimeFmt.format(
             new Date(

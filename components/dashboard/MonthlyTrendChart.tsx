@@ -44,7 +44,7 @@ export function MonthlyTrendChart({
           Tren 6 bulan terakhir
         </div>
         <div className="flex flex-1 items-center justify-center py-6">
-          <p className="text-sm text-fg-subtle m-0">
+          <p className="text-sm text-fg-muted m-0">
             Belum ada transaksi di 6 bulan terakhir.
           </p>
         </div>
