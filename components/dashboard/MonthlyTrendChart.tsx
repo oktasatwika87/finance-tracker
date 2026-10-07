@@ -1,6 +1,5 @@
 'use client';
 
-import { useReducedMotion } from 'motion/react';
 import {
   Bar,
   BarChart,
@@ -11,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Card } from '@/components/ui/Card';
+import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 
 const formatIDR = new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -32,34 +32,44 @@ const SERIES_LABEL: Record<string, string> = {
 // Bar maks 24px, gap 2px antar sepasang. Tooltip custom di surface-raised.
 export function MonthlyTrendChart({
   data,
-  stagger,
 }: {
   data: { month: string; income: number; expense: number }[];
-  stagger?: string;
 }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
 
   if (data.every((d) => d.income === 0 && d.expense === 0)) {
     return (
-      <Card>
+      <Card className="flex flex-col">
         <div className="text-[13px] text-fg-muted mb-2">
           Tren 6 bulan terakhir
         </div>
-        <p className="text-sm text-fg-subtle m-0">
-          Belum ada transaksi di 6 bulan terakhir.
-        </p>
+        <div className="flex flex-1 items-center justify-center py-6">
+          <p className="text-sm text-fg-subtle m-0">
+            Belum ada transaksi di 6 bulan terakhir.
+          </p>
+        </div>
       </Card>
     );
   }
 
+  const srSummary =
+    'Tren 6 bulan terakhir. ' +
+    data
+      .map(
+        (d) =>
+          `${d.month}: pemasukan ${formatIDR.format(d.income)}, pengeluaran ${formatIDR.format(d.expense)}`
+      )
+      .join('; ') +
+    '.';
+
   return (
-    <Card className={`flex flex-col ${stagger ?? ''}`}>
+    <Card className="flex flex-col">
       <div className="text-[13px] text-fg-muted mb-3">
         Tren 6 bulan terakhir
       </div>
       <div className="flex items-center gap-4 mb-3 text-[12px] text-fg-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="block w-2.5 h-2.5 rounded-sm bg-brand" />
+          <span aria-hidden className="block w-2.5 h-2.5 rounded-sm bg-income" />
           Pemasukan
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -68,7 +78,7 @@ export function MonthlyTrendChart({
         </span>
       </div>
 
-      <div className="relative flex-1 overflow-hidden" style={{ minHeight: 220 }}>
+      <div className="relative h-[220px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
@@ -87,6 +97,7 @@ export function MonthlyTrendChart({
               tick={{ fill: 'var(--fg-muted)', fontSize: 12 }}
               tickLine={false}
               axisLine={false}
+              padding={{ left: 8 }}
             />
             <YAxis
               orientation="right"
@@ -115,7 +126,7 @@ export function MonthlyTrendChart({
             />
             <Bar
               dataKey="income"
-              fill="var(--brand)"
+              fill="var(--income)"
               maxBarSize={24}
               radius={[4, 4, 0, 0]}
               isAnimationActive={!reducedMotion}
@@ -132,6 +143,8 @@ export function MonthlyTrendChart({
           </BarChart>
         </ResponsiveContainer>
       </div>
+
+      <span className="sr-only">{srSummary}</span>
     </Card>
   );
 }

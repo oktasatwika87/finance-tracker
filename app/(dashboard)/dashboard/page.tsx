@@ -189,7 +189,7 @@ export default async function DashboardPage() {
             />
           </div>
           <div className="lg:col-span-6 stagger" style={{ '--i': 4 } as CSSProperties}>
-            <MonthlyTrendChart data={monthlyTrend} stagger="stagger" />
+            <MonthlyTrendChart data={monthlyTrend} />
           </div>
         </div>
       ) : (
