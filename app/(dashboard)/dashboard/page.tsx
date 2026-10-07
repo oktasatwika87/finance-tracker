@@ -148,47 +148,56 @@ export default async function DashboardPage() {
       </header>
 
       {hasTransactions ? (
-        // Satu grid (mobile-first). Order kartu sama di mobile & desktop;
-        // kelas lg:col-span-* yang ngatur tata letak di layar besar.
-        // .stagger + inline style --i bikin fade-up berurutan 60ms.
-        <div
-          className="grid grid-cols-1 gap-4 lg:grid-cols-12"
-        >
-          <div className="lg:col-span-8 stagger" style={{ '--i': 0 } as CSSProperties}>
+        // Satu grid (mobile-first), urutan DOM sama di mobile & desktop.
+        // col-span & animasi masuk cuma di wrapper sini, bukan di dalam
+        // komponen kartu. *:h-full bikin kartu sebaris tingginya rata;
+        // min-w-0 biar chart bisa menyusut di layar sempit.
+        // Tiap baris lg: 8 + 4 = 12, 6 + 6 = 12.
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div
+            className="min-w-0 lg:col-span-8 stagger *:h-full"
+            style={{ '--i': 0 } as CSSProperties}
+          >
             <SpendingPaceCard pace={pace} today={today} />
           </div>
-          <div
-            className="flex flex-col gap-4 lg:col-span-4 *:h-full"
-            style={{ '--i': 1 } as CSSProperties}
-          >
-            <InsightTeaser
-              stagger="stagger"
-              style={{ '--i': 1 } as CSSProperties}
-              insight={
-                insightResult.data
-                  ? {
-                      content: insightResult.data.content,
-                      created_at: insightResult.data.created_at,
-                    }
-                  : null
-              }
-            />
-            <BalanceSummaryCard
-              stagger="stagger"
-              style={{ '--i': 1 } as CSSProperties}
-              totalIncome={totalIncome}
-              totalExpense={totalExpense}
-              balance={balance}
-            />
+          {/* Kolom kanan: Arus kas flex-1 supaya bawahnya sejajar hero. */}
+          <div className="min-w-0 lg:col-span-4 flex flex-col gap-4">
+            <div className="stagger *:h-full" style={{ '--i': 1 } as CSSProperties}>
+              <InsightTeaser
+                insight={
+                  insightResult.data
+                    ? {
+                        content: insightResult.data.content,
+                        created_at: insightResult.data.created_at,
+                      }
+                    : null
+                }
+              />
+            </div>
+            <div
+              className="flex-1 stagger *:h-full"
+              style={{ '--i': 2 } as CSSProperties}
+            >
+              <BalanceSummaryCard
+                totalIncome={totalIncome}
+                totalExpense={totalExpense}
+                balance={balance}
+              />
+            </div>
           </div>
-          <div className="lg:col-span-6 stagger" style={{ '--i': 3 } as CSSProperties}>
+          <div
+            className="min-w-0 lg:col-span-6 stagger *:h-full"
+            style={{ '--i': 3 } as CSSProperties}
+          >
             <CategoryBreakdown
               data={expenseByCategory}
               totalExpense={totalExpense}
-              stagger="stagger"
             />
           </div>
-          <div className="lg:col-span-6 stagger" style={{ '--i': 4 } as CSSProperties}>
+          <div
+            className="min-w-0 lg:col-span-6 stagger *:h-full"
+            style={{ '--i': 4 } as CSSProperties}
+          >
             <MonthlyTrendChart data={monthlyTrend} />
           </div>
         </div>

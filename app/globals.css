@@ -163,8 +163,9 @@ body {
   animation: var(--animate-pulse-ring);
 }
 
-/* Stagger via inline style --i + delay */
-.stagger > * {
+/* Animasi masuk per kartu: dipasang di wrapper anak grid, urutan via
+   inline style --i (delay 60ms × --i). */
+.stagger {
   animation: fade-up 400ms var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 60ms);
 }

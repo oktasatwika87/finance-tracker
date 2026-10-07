@@ -1,10 +1,11 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArrowDownLeft, ArrowUpRight, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { easeOut } from '@/lib/motion';
+import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 
 const formatIDR = new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -22,22 +23,18 @@ export function BalanceSummaryCard({
   totalIncome,
   totalExpense,
   balance,
-  stagger,
-  style,
 }: {
   totalIncome: number;
   totalExpense: number;
   balance: number;
-  stagger?: string;
-  style?: React.CSSProperties;
 }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
   const max = Math.max(totalIncome, totalExpense, 1);
   const incomeWidth = (totalIncome / max) * 100;
   const expenseWidth = (totalExpense / max) * 100;
 
   return (
-    <Card className={stagger ?? ''} style={style}>
+    <Card className="flex flex-col">
       <div className="text-[13px] text-fg-muted">Arus kas bulan ini</div>
       <div
         className="mt-1 font-semibold text-fg tabular"
@@ -51,14 +48,14 @@ export function BalanceSummaryCard({
         <AnimatedNumber value={Math.abs(balance)} durationMs={500} />
       </div>
 
-      <div className="mt-4 flex flex-col gap-3">
+      <div className="mt-auto pt-4 flex flex-col gap-3">
         <FlowRow
           label="Pemasukan"
           value={totalIncome}
           icon={ArrowUpRight}
           colorVar="--income"
           widthPct={incomeWidth}
-          reducedMotion={!!reducedMotion}
+          reducedMotion={reducedMotion}
         />
         <FlowRow
           label="Pengeluaran"
@@ -66,7 +63,7 @@ export function BalanceSummaryCard({
           icon={ArrowDownLeft}
           colorVar="--expense"
           widthPct={expenseWidth}
-          reducedMotion={!!reducedMotion}
+          reducedMotion={reducedMotion}
         />
       </div>
     </Card>

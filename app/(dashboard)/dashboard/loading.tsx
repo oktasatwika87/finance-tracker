@@ -13,19 +13,23 @@ export default function DashboardLoading() {
         <Skeleton className="h-4 w-64" />
       </div>
 
-      {/* Grid yang sama dengan dashboard/page.tsx. */}
+      {/* Grid yang sama dengan dashboard/page.tsx (wrapper, span, tinggi). */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-8">
+        <div className="min-w-0 lg:col-span-8 *:h-full">
           <PaceSkeleton />
         </div>
-        <div className="flex flex-col gap-4 lg:col-span-4">
-          <SmallCardSkeleton />
-          <BalanceSkeleton />
+        <div className="min-w-0 lg:col-span-4 flex flex-col gap-4">
+          <div className="*:h-full">
+            <SmallCardSkeleton />
+          </div>
+          <div className="flex-1 *:h-full">
+            <BalanceSkeleton />
+          </div>
         </div>
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6 *:h-full">
           <ListSkeleton rows={4} />
         </div>
-        <div className="lg:col-span-6">
+        <div className="min-w-0 lg:col-span-6 *:h-full">
           <ChartSkeleton />
         </div>
       </div>
@@ -40,7 +44,7 @@ function PaceSkeleton() {
       <Skeleton className="h-12 w-56 mb-4" />
       <Skeleton className="h-3 w-44 mb-2" />
       <Skeleton className="h-4 w-72 mb-4" />
-      <Skeleton className="h-44 w-full" />
+      <Skeleton className="h-[220px] w-full" />
     </Card>
   );
 }
@@ -92,7 +96,7 @@ function ChartSkeleton() {
         <Skeleton className="h-3 w-24" />
         <Skeleton className="h-3 w-28" />
       </div>
-      <Skeleton className="h-52 w-full" />
+      <Skeleton className="h-[220px] w-full" />
     </Card>
   );
 }

@@ -1,9 +1,10 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Card } from '@/components/ui/Card';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { getCategoryStyle } from '@/lib/category-style';
+import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 
 const formatIDR = new Intl.NumberFormat('id-ID', {
   style: 'currency',
@@ -32,23 +33,24 @@ function prepareRows(data: Row[]): Row[] {
 export function CategoryBreakdown({
   data,
   totalExpense,
-  stagger,
 }: {
   data: Row[];
   totalExpense: number;
-  stagger?: string;
 }) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
 
   if (data.length === 0) {
     return (
-      <Card>
+      <Card className="flex flex-col">
         <div className="text-[13px] text-fg-muted mb-2">
           Pengeluaran per kategori
         </div>
-        <p className="text-sm text-fg-subtle m-0">
-          Belum ada pengeluaran bulan ini.
-        </p>
+        {/* Empty state di tengah sisa ruang kartu. */}
+        <div className="flex flex-1 items-center justify-center py-6">
+          <p className="text-sm text-fg-subtle m-0">
+            Belum ada pengeluaran bulan ini.
+          </p>
+        </div>
       </Card>
     );
   }
@@ -57,7 +59,7 @@ export function CategoryBreakdown({
   const safeTotal = totalExpense > 0 ? totalExpense : 1;
 
   return (
-    <Card className={stagger ?? ''}>
+    <Card className="flex flex-col">
       <div className="text-[13px] text-fg-muted mb-3">
         Pengeluaran per kategori
       </div>
