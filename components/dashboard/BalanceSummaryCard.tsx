@@ -44,7 +44,8 @@ export function BalanceSummaryCard({
           letterSpacing: '-0.02em',
         }}
       >
-        {balance >= 0 ? '+' : '−'}
+        {/* Tanda cuma untuk nilai ≠ 0; nol tampil "Rp 0". */}
+        {balance > 0 ? '+' : balance < 0 ? '−' : ''}
         <AnimatedNumber value={Math.abs(balance)} durationMs={500} />
       </div>
 
