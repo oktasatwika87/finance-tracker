@@ -22,7 +22,7 @@
 // ke-cache jadi halaman login di key /. Risiko sama persis dengan
 // /dashboard//transactions//insights yang udah di-exclude sebelumnya.
 
-const CACHE_NAME = 'finance-tracker-v1';
+const CACHE_NAME = 'finance-tracker-v2';
 const APP_SHELL = [
   '/offline',
   '/manifest.webmanifest',
