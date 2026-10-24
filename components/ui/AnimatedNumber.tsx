@@ -39,7 +39,7 @@ export function AnimatedNumber({ value, durationMs = 600, className }: Props) {
 
   return (
     <span
-      className={['tabular inline-block', className].filter(Boolean).join(' ')}
+      className={['tabular-nums inline-block', className].filter(Boolean).join(' ')}
     >
       {mounted ? (
         <NumberFlow

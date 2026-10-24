@@ -189,43 +189,10 @@ export function AIInsightPanel({ initialInsight }: Props) {
 
   return (
     <Card className="relative overflow-hidden">
-      {/* Border gradient berputar saat loading, statis saat idle.
-          Wrapper overflow-hidden supaya conic-gradient yang di-rotate
-          inset -50% gak ngalir ke luar kartu. */}
+      {/* Latar brand-soft solid di belakang konten. */}
       <div
         aria-hidden
-        className={[
-          'absolute inset-0 rounded-[20px] pointer-events-none',
-          isLoading ? 'opacity-95' : 'opacity-60',
-          'transition-opacity duration-200',
-        ].join(' ')}
-        style={{
-          padding: 1,
-          background: 'var(--ai-gradient)',
-          WebkitMask:
-            'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-          mask:
-            'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-          WebkitMaskComposite: 'xor',
-          maskComposite: 'exclude',
-        }}
-      />
-      {/* Lingkaran conic-gradient di belakang konten. Di-rotate
-          (transform: rotate) pakai animasi spin HANYA saat loading. */}
-      <div
-        aria-hidden
-        className="absolute"
-        style={{
-          top: '-50%',
-          left: '-50%',
-          right: '-50%',
-          bottom: '-50%',
-          background:
-            'conic-gradient(from 0deg, transparent 0deg, var(--brand) 90deg, var(--cat-6) 180deg, var(--cat-3) 270deg, transparent 360deg)',
-          opacity: isLoading ? 1 : 0,
-          transition: 'opacity 250ms',
-          animation: isLoading ? 'spin 2.4s linear infinite' : 'none',
-        }}
+        className="absolute inset-0 bg-brand-soft pointer-events-none"
       />
 
       <div className="relative">
@@ -257,7 +224,7 @@ export function AIInsightPanel({ initialInsight }: Props) {
               <>
                 <span
                   aria-hidden
-                  className="block w-3.5 h-3.5 rounded-full border-2 border-on-brand/40 border-t-on-brand animate-spin-slow"
+                  className="block w-3.5 h-3.5 rounded-full border-2 border-on-brand/40 border-t-on-brand k-spin"
                 />
                 Lagi mikir…
               </>
@@ -377,7 +344,7 @@ function InsightState({
       )}
 
       <div className="mt-4 flex items-center gap-2 flex-wrap">
-        <span className="text-[12px] text-fg-muted tabular">
+        <span className="text-[12px] text-fg-muted tabular-nums">
           Periode {insight.period_start} – {insight.period_end} · dibuat{' '}
           {relativeTime(insight.created_at)}
         </span>

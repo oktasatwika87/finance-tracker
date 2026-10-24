@@ -155,14 +155,14 @@ export default async function DashboardPage() {
         // Tiap baris lg: 8 + 4 = 12, 6 + 6 = 12.
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div
-            className="min-w-0 lg:col-span-8 stagger *:h-full"
+            className="min-w-0 lg:col-span-8 k-enter *:h-full"
             style={{ '--i': 0 } as CSSProperties}
           >
             <SpendingPaceCard pace={pace} today={today} />
           </div>
           {/* Kolom kanan: Arus kas flex-1 supaya bawahnya sejajar hero. */}
           <div className="min-w-0 lg:col-span-4 flex flex-col gap-4">
-            <div className="stagger *:h-full" style={{ '--i': 1 } as CSSProperties}>
+            <div className="k-enter *:h-full" style={{ '--i': 1 } as CSSProperties}>
               <InsightTeaser
                 insight={
                   insightResult.data
@@ -175,7 +175,7 @@ export default async function DashboardPage() {
               />
             </div>
             <div
-              className="flex-1 stagger *:h-full"
+              className="flex-1 k-enter *:h-full"
               style={{ '--i': 2 } as CSSProperties}
             >
               <BalanceSummaryCard
@@ -186,7 +186,7 @@ export default async function DashboardPage() {
             </div>
           </div>
           <div
-            className="min-w-0 lg:col-span-6 stagger *:h-full"
+            className="min-w-0 lg:col-span-6 k-enter *:h-full"
             style={{ '--i': 3 } as CSSProperties}
           >
             <CategoryBreakdown
@@ -195,7 +195,7 @@ export default async function DashboardPage() {
             />
           </div>
           <div
-            className="min-w-0 lg:col-span-6 stagger *:h-full"
+            className="min-w-0 lg:col-span-6 k-enter *:h-full"
             style={{ '--i': 4 } as CSSProperties}
           >
             <MonthlyTrendChart data={monthlyTrend} />

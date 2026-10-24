@@ -93,10 +93,10 @@ export function CategoryBreakdown({
                   size={32}
                 />
                 <span className="text-sm text-fg">{row.categoryName}</span>
-                <span className="ml-auto tabular text-sm text-fg font-medium">
+                <span className="ml-auto tabular-nums text-sm text-fg font-medium">
                   {formatIDR.format(row.amount)}
                 </span>
-                <span className="text-[12px] text-fg-muted tabular w-10 text-right">
+                <span className="text-[12px] text-fg-muted tabular-nums w-10 text-right">
                   {pct === 0 && row.amount > 0 ? '<1%' : `${pct}%`}
                 </span>
               </div>

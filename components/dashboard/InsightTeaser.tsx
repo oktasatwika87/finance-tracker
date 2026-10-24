@@ -23,7 +23,7 @@ function relativeTime(iso: string): string {
 
 // "Insight terakhir" — kartu teaser di dashboard. Server component,
 // langsung terima insight terakhir dari query parent (RLS sudah jalan).
-// Border gradient statis, line-clamp 3 baris, link ke /insights.
+// Latar brand-soft, line-clamp 3 baris, link ke /insights.
 //
 // Output Gemini dirender sebagai plain text (React auto-escape). Tidak
 // pernah pakai dangerouslySetInnerHTML.
@@ -39,19 +39,10 @@ export function InsightTeaser({
 
   return (
     <Card className="relative overflow-hidden">
-      {/* Border gradient statis (statis → CSS, bukan animasi). */}
+      {/* Latar brand-soft solid di belakang konten. */}
       <div
         aria-hidden
-        className="absolute inset-0 rounded-[20px] pointer-events-none"
-        style={{
-          padding: 1,
-          background: 'var(--ai-gradient)',
-          WebkitMask:
-            'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)',
-          WebkitMaskComposite: 'xor',
-          maskComposite: 'exclude',
-          opacity: 0.7,
-        }}
+        className="absolute inset-0 bg-brand-soft pointer-events-none"
       />
 
       <div className="relative">

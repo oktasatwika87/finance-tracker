@@ -1,19 +1,20 @@
 @import "tailwindcss";
 
 /* =========================================================================
-   DESIGN TOKENS — dark-only (lihat ringkasan tahap 1).
-   Variabel mentah di :root, dipetakan jadi utility Tailwind di @theme inline.
+   TOKEN — satu tema gelap.
+   Nilai mentah di :root, utility Tailwind dibuat lewat @theme inline.
    ========================================================================= */
 :root {
-  /* Permukaan bertingkat: canvas → surface → surface-raised → surface-sunken */
+  /* Permukaan bertingkat: canvas → surface → surface-raised → surface-high */
   --canvas: #070b14;
   --surface: #0e1420;
   --surface-raised: #151d2c;
+  --surface-high: #1b2435;
   --surface-sunken: #0a0f1a;
 
   /* Garis hairline: --line untuk border biasa, --line-strong untuk hover/aktif */
-  --line: rgb(255 255 255 / 0.07);
-  --line-strong: rgb(255 255 255 / 0.12);
+  --line: #ffffff12;
+  --line-strong: #ffffff1f;
 
   /* Gridline chart */
   --grid: #1c2433;
@@ -23,14 +24,22 @@
   --fg-muted: #8a96ab;
   --fg-subtle: #5c6a82;
 
-  /* Brand & status */
+  /* Aksi utama & status */
   --brand: #1baf7a;
+  --brand-hover: #22c088;
+  --brand-pressed: #189c6d;
+  --brand-soft: #1baf7a29;
   --on-brand: #070b14; /* teks di atas brand WAJIB gelap (kontras ±7:1) */
-  --income: #1baf7a;
+  --income: var(--brand);
   --expense: #f06044;
+  --on-expense: #070b14;
+  --danger: var(--expense);
   --warning: #fab219;
+  --on-warning: #070b14;
+  --focus: var(--brand);
+  --scrim: #02040ab8;
 
-  /* Palet kategori (dicek kontras & buta warna di atas --surface) */
+  /* Warna kategori, ikut kategori bukan urutan besar-kecilnya */
   --cat-1: #3987e5;
   --cat-2: #d95926;
   --cat-3: #9085e9;
@@ -38,24 +47,104 @@
   --cat-5: #d55181;
   --cat-6: #1fa3c4;
   --cat-7: #e66767;
+  --cat-1-soft: #3987e529;
+  --cat-2-soft: #d9592629;
+  --cat-3-soft: #9085e929;
+  --cat-4-soft: #c9850029;
+  --cat-5-soft: #d5518129;
+  --cat-6-soft: #1fa3c429;
+  --cat-7-soft: #e6676729;
 
-  /* Gradient statis untuk badge "Insight" (lihat F5 + G). */
-  --ai-gradient: linear-gradient(135deg, #1baf7a, #1fa3c4 50%, #9085e9);
+  /* Spasi kelipatan 4 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
 
-  /* Easing + radius + durasi standar */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --radius-card: 20px;
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-inner: 10px;
   --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-full: 9999px;
+
+  /* Ukuran komponen. Target sentuh minimal 44px, kecuali chip 36px. */
+  --control-l: 52px;
+  --control-m: 44px;
+  --control-s: 36px;
+  --add-btn: 48px;
+  --caticon: 40px;
+  --icon-sm: 16px;
+  --icon-md: 20px;
+  --icon-lg: 24px;
+  --header-h: 52px;
+  --nav-h: 64px;
+  --sidebar-w: 248px;
+  --dialog-w: 480px;
+  --content-max: 1080px;
+  --chart-h: 220px;
+  --bar-max: 24px;
+
+  /* Lapisan */
+  --z-sticky: 10;
+  --z-nav: 30;
+  --z-sheet: 50;
+  --z-toast: 60;
+
+  /* Durasi. Keluar selalu lebih cepat dari masuk. */
+  --dur-instant: 100ms;
+  --dur-fast: 160ms;
+  --dur-base: 250ms;
+  --dur-smooth: 400ms;
+  --dur-enter: 560ms;
+  --dur-draw: 700ms;
+  --dur-shake: 300ms;
+  --dur-undo: 5000ms;
+  --stagger-card: 60ms;
+  --stagger-item: 40ms;
+
+  /* Easing */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Jarak geser dan ambang gestur */
+  --shift-sm: 12px;
+  --shift-md: 16px;
+  --shift-lg: 24px;
+  --shake: 4px;
+  --swipe-threshold: 120px;
+
+  /* Skala */
+  --press-scale: 0.97;
+  --press-scale-card: 0.99;
+  --rubber: 0.2;
+
+  /* Pegas Motion, disampel jadi linear(). snappy buat tap, smooth buat sheet. */
+  --spring-snappy: linear(0, 0.029, 0.094, 0.184, 0.281, 0.383, 0.478, 0.568, 0.647, 0.718, 0.779, 0.828, 0.87, 0.903, 0.93, 0.951, 0.967, 0.979, 0.989, 0.995, 1, 1.003, 1.004, 1.005, 1.006, 1.006, 1.005, 1.005, 1.004, 1.004, 1.003, 1.003, 1.002, 1.002, 1.001, 1.001, 1);
+  --spring-snappy-dur: 424ms;
+  --spring-smooth: linear(0, 0.016, 0.055, 0.113, 0.178, 0.249, 0.321, 0.395, 0.463, 0.528, 0.587, 0.642, 0.693, 0.738, 0.777, 0.812, 0.843, 0.869, 0.891, 0.911, 0.927, 0.941, 0.953, 0.962, 0.97, 0.977, 0.983, 0.987, 0.99, 0.993, 0.995, 0.997, 0.998, 0.999, 1, 1.001, 1);
+  --spring-smooth-dur: 508ms;
 
   color-scheme: dark;
 }
 
 /* Petakan variabel :root ke utility Tailwind v4 (bg-canvas, text-fg, dll).
-   Inilah yang bikin utility class di komponen jalan. */
+   Warna pakai var() karena nilainya di :root. Yang nama-nya sama dengan
+   namespace Tailwind (radius, easing, skala teks) ditulis langsung supaya
+   utility-nya gak nunjukin var() yang merujuk dirinya sendiri. */
 @theme inline {
+  /* Warna */
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
+  --color-surface-high: var(--surface-high);
   --color-surface-sunken: var(--surface-sunken);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
@@ -64,10 +153,18 @@
   --color-fg-muted: var(--fg-muted);
   --color-fg-subtle: var(--fg-subtle);
   --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-pressed: var(--brand-pressed);
+  --color-brand-soft: var(--brand-soft);
   --color-on-brand: var(--on-brand);
   --color-income: var(--income);
   --color-expense: var(--expense);
+  --color-on-expense: var(--on-expense);
+  --color-danger: var(--danger);
   --color-warning: var(--warning);
+  --color-on-warning: var(--on-warning);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
   --color-cat-1: var(--cat-1);
   --color-cat-2: var(--cat-2);
   --color-cat-3: var(--cat-3);
@@ -75,110 +172,181 @@
   --color-cat-5: var(--cat-5);
   --color-cat-6: var(--cat-6);
   --color-cat-7: var(--cat-7);
+  --color-cat-1-soft: var(--cat-1-soft);
+  --color-cat-2-soft: var(--cat-2-soft);
+  --color-cat-3-soft: var(--cat-3-soft);
+  --color-cat-4-soft: var(--cat-4-soft);
+  --color-cat-5-soft: var(--cat-5-soft);
+  --color-cat-6-soft: var(--cat-6-soft);
+  --color-cat-7-soft: var(--cat-7-soft);
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Huruf. Nama variabel next/font sengaja beda dari --font-sans. */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* Skala teks */
+  --text-display: clamp(40px, 9vw + 8px, 48px);
+  --text-display--line-height: 52px;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.02em;
+  --text-heading: 24px;
+  --text-heading--line-height: 30px;
+  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.01em;
+  --text-title: 18px;
+  --text-title--line-height: 24px;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.005em;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-body--font-weight: 400;
+  --text-body-strong: 15px;
+  --text-body-strong--line-height: 22px;
+  --text-body-strong--font-weight: 600;
+  --text-input: 16px;
+  --text-input--line-height: 24px;
+  --text-input--font-weight: 400;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 500;
+  --text-caption: 13px;
+  --text-caption--line-height: 18px;
+  --text-caption--font-weight: 400;
+  --text-nav: 12px;
+  --text-nav--line-height: 16px;
+  --text-nav--font-weight: 500;
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-inner: 10px;
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-full: 9999px;
+
+  /* Easing */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 /* =========================================================================
    BASE
    ========================================================================= */
-html {
-  background: var(--canvas);
-}
+@layer base {
+  html {
+    background: var(--canvas);
+  }
 
-body {
-  background: var(--canvas);
-  color: var(--fg);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: "cv11", "ss01";
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
+  body {
+    background: var(--canvas);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 22px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
 
-/* Angka panjang harus mudah dibaca di layar kecil. Cukup
-   font-variant-numeric; font-feature-settings di body ngasih "cv11"/
-   "ss01" untuk digit konsisten, jangan ditimpa "tnum" di sini. */
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 40%, transparent);
+    color: var(--fg);
+  }
 
-::selection {
-  background: color-mix(in oklab, var(--brand) 40%, transparent);
-  color: var(--fg);
-}
+  /* Ring fokus keyboard. Jangan kasih border-radius di sini, ringnya
+     harus ikut radius elemen. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
+  /* Scrollbar gelap biar nyatu dengan kanvas */
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--canvas); }
+  ::-webkit-scrollbar-thumb { background: var(--surface-raised); border-radius: 8px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
 }
-
-/* Scrollbar gelap biar nyatu dengan kanvas */
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: var(--canvas); }
-::-webkit-scrollbar-thumb { background: var(--surface-raised); border-radius: 8px; }
-::-webkit-scrollbar-thumb:hover { background: var(--line-strong); }
 
 /* =========================================================================
-   ANIMASI — pakai CSS keyframes, bukan Motion. Berjalan langsung saat
-   HTML tampil, gak nunggu JS hydrate. Motion dipakai untuk hal yang
-   digerakkan state (lihat lib/motion.ts).
+   GERAK — keyframes CSS buat animasi yang jalan sendiri.
+   Animasi yang digerakkan state pakai motion/react (lihat lib/motion.ts).
+   Hanya transform dan opacity yang dianimasikan, kecuali stroke-dashoffset
+   buat garis yang menggambar.
    ========================================================================= */
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+@layer components {
+  @keyframes k-in-up { from { opacity: 0; transform: translateY(var(--shift-md)); } }
+  @keyframes k-in-down { from { opacity: 0; transform: translateY(calc(-1 * var(--shift-sm))); } }
+  @keyframes k-in-left { from { opacity: 0; transform: translateX(calc(-1 * var(--shift-lg))); } }
+  @keyframes k-in-right { from { opacity: 0; transform: translateX(var(--shift-lg)); } }
+  @keyframes k-fade { from { opacity: 0; } }
+  @keyframes k-fade-out { to { opacity: 0; } }
+  @keyframes k-mask-up { from { transform: translateY(105%); } }
+  @keyframes k-mask-out { to { transform: translateY(-105%); } }
+  @keyframes k-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes k-grow-x { from { transform: scaleX(0); } }
+  @keyframes k-grow-y { from { transform: scaleY(0); } }
+  @keyframes k-dot-in { from { transform: scale(0); } }
+  @keyframes k-shake {
+    0%, 100% { transform: translateX(0); }
+    14%, 42%, 71% { transform: translateX(calc(-1 * var(--shake))); }
+    28%, 57%, 85% { transform: translateX(var(--shake)); }
+  }
+  @keyframes k-spin { to { transform: rotate(360deg); } }
+  @keyframes k-skeleton { 50% { opacity: 0.5; } }
 
-@keyframes shimmer {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(100%); }
-}
+  /* Animasi masuk saat dimuat: dipasang di wrapper, jeda = --i × stagger-card */
+  .k-enter { animation: k-in-up var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
+  .k-enter-left { animation: k-in-left var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
+  .k-enter-right { animation: k-in-right var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
+  .k-enter-down { animation: k-in-down var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
+  /* Teks naik dari balik mask */
+  .k-mask { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+  .k-mask__in { display: inline-block; animation: k-mask-up var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
 
-@keyframes pulse-ring {
-  0%   { transform: scale(1); opacity: 0.6; }
-  70%  { transform: scale(2.4); opacity: 0; }
-  100% { transform: scale(2.4); opacity: 0; }
-}
+  .k-fade { animation: k-fade var(--dur-fast) var(--ease-out) both; }
+  .k-fade-out { animation: k-fade-out var(--dur-fast) var(--ease-in) both; }
 
-@theme inline {
-  --animate-fade-up: fade-up 400ms var(--ease-out) both;
-  --animate-shimmer: shimmer 1.6s linear infinite;
-  --animate-spin-slow: spin 1.2s linear infinite;
-  --animate-pulse-ring: pulse-ring 2s var(--ease-out) infinite;
-}
+  .k-grow-x { animation: k-grow-x var(--dur-smooth) var(--spring-smooth) both; }
+  .k-grow-y { animation: k-grow-y var(--dur-smooth) var(--spring-smooth) both; }
 
-.animate-fade-up {
-  animation: var(--animate-fade-up);
-}
-.animate-shimmer {
-  animation: var(--animate-shimmer);
-}
-.animate-spin-slow {
-  animation: var(--animate-spin-slow);
-}
-.animate-pulse-ring {
-  animation: var(--animate-pulse-ring);
-}
+  /* Garis chart yang menggambar */
+  .k-chart-draw { stroke-dasharray: 1; animation: k-draw var(--dur-draw) var(--ease-out) both; }
+  .k-dot-in { transform-box: fill-box; transform-origin: center; animation: k-dot-in var(--spring-snappy-dur) var(--spring-snappy) both; }
 
-/* Animasi masuk per kartu: dipasang di wrapper anak grid, urutan via
-   inline style --i (delay 60ms × --i). */
-.stagger {
-  animation: fade-up 400ms var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 60ms);
+  .k-shake { animation: k-shake var(--dur-shake) linear both; }
+  .k-spin { animation: k-spin 700ms linear infinite; }
+
+  /* Skeleton berdenyut pelan lewat opacity, tanpa efek kilau */
+  .k-skeleton { animation: k-skeleton 1.6s var(--ease-in-out) infinite; }
 }
 
 /* =========================================================================
-   A11Y — hormati prefers-reduced-motion: matikan animasi & transition.
-   Tetap berfungsi, cuma instan.
+   GERAK DIKURANGI — transform dan geser hilang, opacity tetap.
+   Spinner tetap berputar karena dia nunjukin proses, bukan hiasan.
    ========================================================================= */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  :root {
+    --press-scale: 1;
+    --press-scale-card: 1;
+  }
+
+  .k-enter,
+  .k-enter-left,
+  .k-enter-right,
+  .k-enter-down,
+  .k-mask__in {
+    animation-name: k-fade !important;
+    animation-duration: var(--dur-fast) !important;
+  }
+
+  .k-grow-x,
+  .k-grow-y,
+  .k-shake,
+  .k-chart-draw,
+  .k-dot-in {
+    animation: none !important;
+  }
+
+  .k-spin {
+    animation-duration: 1400ms !important;
   }
 }

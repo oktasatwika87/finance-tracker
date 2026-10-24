@@ -159,10 +159,8 @@ export function SpendingPaceCard({ pace, today }: Props) {
     }
   }
 
-  // Dot khusus di index "hari ini": lingkaran utama 8px + ring surface,
-  // plus pulse ring yang scale-up & fade. Custom dot pada Line — supaya
-  // aktif bareng activeDot saat hover. transform-box & transform-origin
-  // bikin scale berputar di pusat lingkaran, bukan pojok SVG.
+  // Dot khusus di index "hari ini": lingkaran utama 8px + ring surface.
+  // Custom dot pada Line — supaya aktif bareng activeDot saat hover.
   const renderTodayDot = (props: {
     cx?: number;
     cy?: number;
@@ -174,16 +172,6 @@ export function SpendingPaceCard({ pace, today }: Props) {
     if (payload.current == null) return <g />;
     return (
       <g>
-        <circle
-          cx={cx}
-          cy={cy}
-          r={8}
-          fill="var(--brand)"
-          stroke="var(--brand)"
-          strokeWidth={2}
-          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-          className="animate-pulse-ring"
-        />
         <circle
           cx={cx}
           cy={cy}
@@ -202,7 +190,7 @@ export function SpendingPaceCard({ pace, today }: Props) {
         <div className="min-w-0">
           <div className="text-[13px] text-fg-muted">Pengeluaran bulan ini</div>
           <div
-            className="mt-1 font-semibold text-fg tabular"
+            className="mt-1 font-semibold text-fg tabular-nums"
             style={{
               fontSize: 'clamp(2rem, 9vw, 3rem)',
               lineHeight: 1.05,
@@ -219,7 +207,7 @@ export function SpendingPaceCard({ pace, today }: Props) {
             )}
             <span>{deltaLabel}</span>
             {deltaPctLabel && (
-              <span className="text-fg-muted tabular">({deltaPctLabel})</span>
+              <span className="text-fg-muted tabular-nums">({deltaPctLabel})</span>
             )}
           </div>
           <div className="mt-0.5 text-[12px] text-fg-muted">

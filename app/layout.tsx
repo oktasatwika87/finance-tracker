@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { RegisterServiceWorker } from "@/components/RegisterServiceWorker";
 import { MotionProvider } from "@/components/providers/MotionProvider";
 
-// Inter variable menggantikan Geist. Dipasang sebagai --font-sans (lihat
-// globals.css @theme inline). Inter punya tabel yang lebih konsisten
-// untuk angka panjang — penting buat "Rp123.456.789" di kartu saldo.
-const inter = Inter({
-  variable: "--font-inter",
+// Plus Jakarta Sans jadi huruf aplikasi. Dipasang sebagai --font-jakarta
+// (bukan --font-sans) biar utility Tailwind di globals.css gak nunjukin
+// var() yang merujuk dirinya sendiri.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
   display: "swap",
 });
@@ -53,8 +53,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-canvas text-fg">
+    <html lang="id" className={`${jakarta.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-canvas text-fg font-sans">
         <RegisterServiceWorker />
         <MotionProvider>{children}</MotionProvider>
       </body>

@@ -37,7 +37,7 @@ export function BalanceSummaryCard({
     <Card className="flex flex-col">
       <div className="text-[13px] text-fg-muted">Arus kas bulan ini</div>
       <div
-        className="mt-1 font-semibold text-fg tabular"
+        className="mt-1 font-semibold text-fg tabular-nums"
         style={{
           fontSize: 'clamp(1.75rem, 7vw, 2.25rem)',
           lineHeight: 1.1,
@@ -91,7 +91,7 @@ function FlowRow({
       <div className="flex items-center gap-2 text-[13px]">
         <Icon className="w-3.5 h-3.5 text-fg-muted" aria-hidden />
         <span className="text-fg-muted">{label}</span>
-        <span className="ml-auto tabular text-fg font-medium">
+        <span className="ml-auto tabular-nums text-fg font-medium">
           {formatIDR.format(value)}
         </span>
       </div>

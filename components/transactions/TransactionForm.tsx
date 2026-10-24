@@ -17,8 +17,6 @@ type InitialData = {
 // oleh ada tidaknya prop `initialData`. Submit ke POST atau PATCH
 // tergantung mode. Setelah sukses panggil onSuccess() supaya parent
 // bisa refresh list dan reset state edit.
-//
-// Tahap 1: migrasi warna ke token. Redesign penuh di tahap 2.
 export function TransactionForm({
   initialData,
   today,
@@ -159,7 +157,7 @@ export function TransactionForm({
           onChange={(e) => setAmount(e.target.value)}
           required
           disabled={submitting}
-          className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg placeholder:text-fg-subtle tabular focus:border-line-strong transition-colors"
+          className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg placeholder:text-fg-subtle tabular-nums focus:border-line-strong transition-colors"
         />
       </div>
 
@@ -182,7 +180,7 @@ export function TransactionForm({
           onChange={(e) => setDate(e.target.value)}
           required
           disabled={submitting}
-          className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg tabular focus:border-line-strong transition-colors"
+          className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg tabular-nums focus:border-line-strong transition-colors"
         />
       </div>
 

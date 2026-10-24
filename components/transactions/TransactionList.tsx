@@ -155,13 +155,13 @@ export function TransactionList({
                         <span className="text-fg">{name ?? 'Tanpa kategori'}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 text-fg-muted tabular">{t.date}</td>
+                    <td className="px-3 py-2.5 text-fg-muted tabular-nums">{t.date}</td>
                     <td className="px-3 py-2.5 text-fg-muted">
                       {t.note ?? <span className="text-fg-subtle">—</span>}
                     </td>
                     <td
                       className={[
-                        'px-3 py-2.5 text-right tabular font-semibold',
+                        'px-3 py-2.5 text-right tabular-nums font-semibold',
                         t.type === 'income' ? 'text-income' : 'text-expense',
                       ].join(' ')}
                     >

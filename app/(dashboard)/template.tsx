@@ -3,11 +3,11 @@
 // dll gak ke-reset.
 //
 // CSS keyframes, bukan Motion: langsung jalan begitu HTML tampil,
-// gak nunggu JS hydrate. Lihat globals.css `.animate-fade-up`.
+// gak nunggu JS hydrate. Lihat globals.css `.k-enter`.
 export default function DashboardTemplate({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="animate-fade-up">{children}</div>;
+  return <div className="k-enter">{children}</div>;
 }
