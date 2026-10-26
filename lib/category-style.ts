@@ -11,11 +11,16 @@
 //   Expense: Makanan, Transportasi, Belanja, Tagihan, Hiburan,
 //            Kesehatan, Pendidikan, Lainnya
 //
-// null = "Tanpa Kategori". Fallback ("Lainnya" atau kategori custom)
-// pakai chip netral surface-raised dengan emoji 🏷️.
+// "Lainnya" pakai chip netral dengan 📦. null = "Tanpa Kategori" dan
+// kategori buatan sendiri pakai chip netral dengan 🏷️.
+
+// Nada warna kategori: 1–7 = cat-1..cat-7, 'income' = brand-soft,
+// 'neutral' = surface-high.
+export type CategoryTone = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 'income' | 'neutral';
 
 export type CategoryStyle = {
   emoji: string;
+  tone: CategoryTone;
   // Nama kelas warna Tailwind dari globals.css (--color-cat-N).
   colorVar: string;
   // Hex literal yang dipakai untuk tint background chip
@@ -23,32 +28,55 @@ export type CategoryStyle = {
   colorHex: string;
 };
 
+// Peta kelas statis: Tailwind cuma lihat nama kelas utuh, jadi nama kelas
+// gak boleh dirangkai dari potongan string.
+const TONE_CLASS: Record<CategoryTone, string> = {
+  1: 'bg-cat-1-soft',
+  2: 'bg-cat-2-soft',
+  3: 'bg-cat-3-soft',
+  4: 'bg-cat-4-soft',
+  5: 'bg-cat-5-soft',
+  6: 'bg-cat-6-soft',
+  7: 'bg-cat-7-soft',
+  income: 'bg-brand-soft',
+  neutral: 'bg-surface-high',
+};
+
+// Kelas latar lingkaran kategori untuk nada tertentu.
+export function toneClass(tone: CategoryTone): string {
+  return TONE_CLASS[tone];
+}
+
 const INCOME_GREEN: CategoryStyle = {
   emoji: '💼',
+  tone: 'income',
   colorVar: '--color-income',
   colorHex: '#1baf7a',
 };
 
 const EXPENSE_MAP: Record<string, CategoryStyle> = {
-  Makanan: { emoji: '🍜', colorVar: '--color-cat-2', colorHex: '#d95926' },
-  Transportasi: { emoji: '🛵', colorVar: '--color-cat-1', colorHex: '#3987e5' },
-  Belanja: { emoji: '🛍️', colorVar: '--color-cat-5', colorHex: '#d55181' },
-  Tagihan: { emoji: '🧾', colorVar: '--color-cat-4', colorHex: '#c98500' },
-  Hiburan: { emoji: '🎬', colorVar: '--color-cat-3', colorHex: '#9085e9' },
-  Kesehatan: { emoji: '💊', colorVar: '--color-cat-7', colorHex: '#e66767' },
-  Pendidikan: { emoji: '📚', colorVar: '--color-cat-6', colorHex: '#1fa3c4' },
+  Makanan: { emoji: '🍜', tone: 2, colorVar: '--color-cat-2', colorHex: '#d95926' },
+  Transportasi: { emoji: '🛵', tone: 1, colorVar: '--color-cat-1', colorHex: '#3987e5' },
+  Belanja: { emoji: '🛍️', tone: 5, colorVar: '--color-cat-5', colorHex: '#d55181' },
+  Tagihan: { emoji: '🧾', tone: 4, colorVar: '--color-cat-4', colorHex: '#c98500' },
+  Hiburan: { emoji: '🎬', tone: 3, colorVar: '--color-cat-3', colorHex: '#9085e9' },
+  Kesehatan: { emoji: '💊', tone: 6, colorVar: '--color-cat-6', colorHex: '#1fa3c4' },
+  Pendidikan: { emoji: '📚', tone: 7, colorVar: '--color-cat-7', colorHex: '#e66767' },
+  Lainnya: { emoji: '📦', tone: 'neutral', colorVar: '--color-surface-raised', colorHex: '#151d2c' },
 };
 
 // Emoji tambahan khusus income biar gak semuanya 💼. Gaji & Bonus paling
-// umum, Investasi pake 📈, Lainnya → generic.
+// umum, Investasi pake 📈, Lainnya netral.
 const INCOME_MAP: Record<string, CategoryStyle> = {
-  Gaji: { emoji: '💼', colorVar: '--color-income', colorHex: '#1baf7a' },
-  Bonus: { emoji: '🎁', colorVar: '--color-income', colorHex: '#1baf7a' },
-  Investasi: { emoji: '📈', colorVar: '--color-income', colorHex: '#1baf7a' },
+  Gaji: { emoji: '💼', tone: 'income', colorVar: '--color-income', colorHex: '#1baf7a' },
+  Bonus: { emoji: '🎁', tone: 'income', colorVar: '--color-income', colorHex: '#1baf7a' },
+  Investasi: { emoji: '📈', tone: 'income', colorVar: '--color-income', colorHex: '#1baf7a' },
+  Lainnya: { emoji: '📦', tone: 'neutral', colorVar: '--color-surface-raised', colorHex: '#151d2c' },
 };
 
 export const NEUTRAL_STYLE: CategoryStyle = {
   emoji: '🏷️',
+  tone: 'neutral',
   colorVar: '--color-surface-raised',
   colorHex: '#151d2c',
 };
@@ -77,5 +105,25 @@ export function chipTintStyle(hex: string): React.CSSProperties {
   // Edge 111+, Firefox 111+, Safari 16.4+ per Next 16).
   return {
     background: `color-mix(in oklab, ${hex} 16%, transparent)`,
+  };
+}
+
+// Data buat chip kategori: nama, emoji, dan nada. Dipakai ChipGroup dan
+// CategoryChip supaya pemetaannya cuma di satu tempat.
+export type CategoryChipData = {
+  label: string;
+  emoji: string | null;
+  tone: CategoryTone;
+};
+
+export function getCategoryChip(
+  categoryName: string | null,
+  type: 'income' | 'expense' | null
+): CategoryChipData {
+  const style = getCategoryStyle(categoryName, type);
+  return {
+    label: categoryName ?? 'Tanpa kategori',
+    emoji: style.emoji,
+    tone: style.tone,
   };
 }

@@ -1,14 +1,10 @@
-import {
-  getCategoryStyle,
-  chipTintStyle,
-  type CategoryStyle,
-} from '@/lib/category-style';
+import { getCategoryStyle, toneClass } from '@/lib/category-style';
 
-// Chip lingkaran 40px: background warna kategori ±16% opacity, emoji di
-// tengah. Dipakai di list, form, dan breakdown chart.
+// Chip lingkaran 40px: background nada kategori (cat-N-soft, brand-soft
+// untuk pemasukan, surface-high untuk netral), emoji di tengah. Dipakai di
+// list, form, dan breakdown chart.
 //
-// Catatan: emoji "Tanpa Kategori" pakai 🏷️. Warna income semua hijau
-// brand (lihat category-style.ts).
+// Catatan: emoji "Tanpa Kategori" pakai 🏷️.
 export function CategoryIcon({
   categoryName,
   type,
@@ -23,17 +19,18 @@ export function CategoryIcon({
   size?: number;
   ring?: boolean;
 }) {
-  const style: CategoryStyle = getCategoryStyle(categoryName, type);
+  const style = getCategoryStyle(categoryName, type);
   const dim = `${size}px`;
   const fontSize = Math.round(size * 0.45);
 
-  const isNeutral = style.colorVar === '--color-surface-raised';
+  const isNeutral = style.tone === 'neutral';
 
   return (
     <span
       aria-hidden
       className={[
         'inline-flex shrink-0 items-center justify-center rounded-full',
+        toneClass(style.tone),
         ring || isNeutral ? 'border border-line' : '',
       ]
         .filter(Boolean)
@@ -43,7 +40,6 @@ export function CategoryIcon({
         height: dim,
         fontSize: `${fontSize}px`,
         lineHeight: 1,
-        ...chipTintStyle(style.colorHex),
       }}
     >
       {style.emoji}

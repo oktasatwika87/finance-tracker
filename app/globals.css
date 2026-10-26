@@ -289,6 +289,7 @@
     14%, 42%, 71% { transform: translateX(calc(-1 * var(--shake))); }
     28%, 57%, 85% { transform: translateX(var(--shake)); }
   }
+  @keyframes k-hint-fade { to { opacity: 0; } }
   @keyframes k-spin { to { transform: rotate(360deg); } }
   @keyframes k-skeleton { 50% { opacity: 0.5; } }
 
@@ -313,6 +314,8 @@
   .k-dot-in { transform-box: fill-box; transform-origin: center; animation: k-dot-in var(--spring-snappy-dur) var(--spring-snappy) both; }
 
   .k-shake { animation: k-shake var(--dur-shake) linear both; }
+  /* Sorotan baris baru: nunggu sebentar, lalu memudar 1,6 detik. */
+  .k-hint { animation: k-hint-fade 1600ms var(--ease-out) 500ms both; }
   .k-spin { animation: k-spin 700ms linear infinite; }
 
   /* Skeleton berdenyut pelan lewat opacity, tanpa efek kilau */
