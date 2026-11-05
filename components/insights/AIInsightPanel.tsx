@@ -1,11 +1,12 @@
 'use client';
 
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Sparkles, AlertCircle, RefreshCw, ArrowRight, type LucideIcon } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { snappy } from '@/lib/motion';
+import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 import type { Insight } from '@/types';
 
 type Status =
@@ -87,7 +88,7 @@ function relativeTime(iso: string): string {
 }
 
 export function AIInsightPanel({ initialInsight }: Props) {
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
   const [insight, setInsight] = useState<Insight | null>(initialInsight);
   const [status, setStatus] = useState<Status>('idle');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -328,6 +329,17 @@ function InsightState({
   reveal: boolean;
 }) {
   const isCached = status === 'cached';
+  // Waktu relatif bergantung pada Date.now(), jadi hasil di server dan di
+  // client bisa beda. Render pertama memakai teks kosong supaya sama persis
+  // dengan HTML dari server; teksnya dihitung di useEffect setelah mount
+  // lalu diisi di frame berikutnya, sama seperti pola di AnimatedNumber.
+  const [createdRelative, setCreatedRelative] = useState('');
+  useEffect(() => {
+    const text = relativeTime(insight.created_at);
+    const id = requestAnimationFrame(() => setCreatedRelative(text));
+    return () => cancelAnimationFrame(id);
+  }, [insight.created_at]);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -346,7 +358,7 @@ function InsightState({
       <div className="mt-4 flex items-center gap-2 flex-wrap">
         <span className="text-[12px] text-fg-muted tabular-nums">
           Periode {insight.period_start} – {insight.period_end} · dibuat{' '}
-          {relativeTime(insight.created_at)}
+          {createdRelative}
         </span>
         {isCached && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-raised border border-line text-[11px] text-fg-muted">
