@@ -66,10 +66,11 @@ export function CategoryBreakdown({
       <ul className="m-0 p-0 list-none flex flex-col gap-3">
         {rows.map((row, i) => {
           const pct = Math.round((row.amount / safeTotal) * 100);
-          const isLainnya = row.categoryName === 'Lainnya';
-          const style = isLainnya
-            ? getCategoryStyle(null, 'expense')
-            : getCategoryStyle(row.categoryName, 'expense');
+          // Grup lipatan "Lainnya" memakai gaya kategori "Lainnya" dari
+          // category-style (netral, ikon kotak). "Tanpa kategori" dan
+          // kategori buatan sendiri tidak ada di pemetaan, jadi tetap
+          // jatuh ke gaya netral berikon label.
+          const style = getCategoryStyle(row.categoryName, 'expense');
           const colorHex = style.colorHex;
           const trackTint = `color-mix(in oklab, ${colorHex} 100%, transparent)`;
           const barWidth = Math.max(pct, row.amount > 0 ? 2 : 0);
@@ -88,7 +89,7 @@ export function CategoryBreakdown({
             >
               <div className="flex items-center gap-2.5">
                 <CategoryIcon
-                  categoryName={isLainnya ? null : row.categoryName}
+                  categoryName={row.categoryName}
                   type="expense"
                   size={32}
                 />
