@@ -9,7 +9,7 @@ import type { MetadataRoute } from 'next';
 // hasil return-nya ke /manifest.webmanifest via MetadataRoute.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Finance Tracker',
+    name: 'Keuanganku',
     short_name: 'Keuanganku',
     description:
       'Catat pemasukan, pantau pengeluaran, dan dapat insight singkat dari AI.',

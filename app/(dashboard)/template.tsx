@@ -1,13 +1,17 @@
 // Template (bukan layout): di-remount tiap navigasi, jadi animasi masuk
-// fade-up main lagi setiap pindah halaman. Layout persist = state Sidebar
-// dll gak ke-reset.
+// halaman lagi setiap pindah tab. Layout tetap hidup, jadi state Sidebar dll gak
+// ke-reset.
 //
-// CSS keyframes, bukan Motion: langsung jalan begitu HTML tampil,
-// gak nunggu JS hydrate. Lihat globals.css `.k-enter`.
+// Arah animasi dibaca dari NavDirectionProvider di layout: 'awal' saat
+// aplikasi dibuka, k-enter-right atau k-enter-left kalau pindah tab ke
+// kanan atau ke kiri. Render server dan render pertama client selalu
+// 'awal', jadi hydration aman.
+import { TransisiHalaman } from '@/components/layout/NavDirection';
+
 export default function DashboardTemplate({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <div className="k-enter">{children}</div>;
+  return <TransisiHalaman>{children}</TransisiHalaman>;
 }

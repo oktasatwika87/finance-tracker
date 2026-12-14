@@ -2,43 +2,61 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ListChecks, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
+import { cn } from '@/lib/cn';
+import { smooth } from '@/lib/motion';
+import { Icon } from '@/components/ui/Icon';
+import { AddButton } from '@/components/transactions/AddButton';
+import { NAV_ITEMS, isActive, type NavItem } from './nav-items';
 
-const ITEMS = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/transactions', label: 'Transaksi', icon: ListChecks },
-  { href: '/insights', label: 'Insight', icon: Sparkles },
-];
-
-// Nav horizontal fixed di bawah layar, cuma tampil di bawah md.
-// Ikon + label; aria-current untuk a11y.
+// Lima slot: beranda, transaksi, tambah, analisis, rekap.
 export function BottomNav() {
   const pathname = usePathname();
+  const [beranda, transaksi, analisis, rekap] = NAV_ITEMS;
 
   return (
     <nav
       aria-label="Navigasi utama"
-      className="flex md:hidden justify-around fixed bottom-0 inset-x-0 bg-surface/90 backdrop-blur border-t border-line py-2 z-50 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
+      className="fixed inset-x-0 bottom-0 z-(--z-nav) grid grid-cols-5 items-start border-t border-line bg-surface px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:hidden"
     >
-      {ITEMS.map((item) => {
-        const Icon = item.icon;
-        const isActive =
-          pathname === item.href || pathname.startsWith(item.href + '/');
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isActive ? 'page' : undefined}
-            className={[
-              'flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-[var(--radius-control)] no-underline text-[12px] text-center transition-colors',
-              isActive ? 'text-brand font-semibold' : 'text-fg-muted hover:text-fg',
-            ].join(' ')}
-          >
-            <Icon aria-hidden className="w-5 h-5" />
-            {item.label}
-          </Link>
-        );
-      })}
+      {beranda ? <Slot item={beranda} pathname={pathname} /> : null}
+      {transaksi ? <Slot item={transaksi} pathname={pathname} /> : null}
+
+      <div className="grid h-14 place-items-center">
+        <AddButton />
+      </div>
+
+      {analisis ? <Slot item={analisis} pathname={pathname} /> : null}
+      {rekap ? <Slot item={rekap} pathname={pathname} /> : null}
     </nav>
+  );
+}
+
+function Slot({ item, pathname }: { item: NavItem; pathname: string }) {
+  const aktif = isActive(pathname, item.href);
+
+  return (
+    <Link
+      href={item.href}
+      aria-current={aktif ? 'page' : undefined}
+      className={cn(
+        'relative grid h-14 grid-rows-[30px_auto] content-center justify-items-center gap-0.5',
+        aktif ? 'text-fg' : 'text-fg-muted',
+      )}
+    >
+      {aktif ? (
+        <motion.span
+          layoutId="bottom-nav-pill"
+          transition={smooth}
+          className="pointer-events-none absolute inset-x-0 top-1 mx-auto h-[30px] w-14 rounded-full bg-surface-raised"
+        />
+      ) : null}
+
+      <span className="relative z-1 grid h-[30px] w-14 place-items-center transition-transform duration-(--dur-instant) ease-(--ease-out) active:scale-(--press-scale)">
+        <Icon name={item.icon} size={24} />
+      </span>
+
+      <span className="relative z-1 text-nav leading-4">{item.label}</span>
+    </Link>
   );
 }

@@ -299,6 +299,10 @@
   .k-enter-right { animation: k-in-right var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
   .k-enter-down { animation: k-in-down var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
 
+  /* Isi sheet akun: baris masuk satu-satu, telat 80ms dari sheet,
+     lalu jeda stagger per baris. */
+  .acc-enter { animation: k-in-up var(--dur-smooth) var(--ease-out) both; animation-delay: calc(80ms + var(--i, 0) * var(--stagger-item)); }
+
   /* Teks naik dari balik mask */
   .k-mask { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
   .k-mask__in { display: inline-block; animation: k-mask-up var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
@@ -542,6 +546,7 @@
   .k-enter-left,
   .k-enter-right,
   .k-enter-down,
+  .acc-enter,
   .k-mask__in,
   .k-reveal__line,
   .k-stage__line.is-in {

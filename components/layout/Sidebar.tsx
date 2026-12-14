@@ -2,50 +2,91 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, ListChecks, Sparkles } from 'lucide-react';
+import { motion } from 'motion/react';
+import { logout } from '@/app/(dashboard)/actions';
+import { cn } from '@/lib/cn';
+import { smooth } from '@/lib/motion';
+import { Avatar } from '@/components/ui/Avatar';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
+import { useTransactionSheet } from '@/components/transactions/TransactionSheetContext';
+import { useAccount } from './AccountSheet';
+import { NAV_ITEMS, isActive } from './nav-items';
 
-const ITEMS = [
-  { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/transactions', label: 'Transaksi', icon: ListChecks },
-  { href: '/insights', label: 'Insight', icon: Sparkles },
-];
-
-// Nav vertikal di kiri, cuma tampil di md+. Pakai usePathname() untuk
-// highlight item aktif. Ikon + label: ikon cuma dekoratif (aria-hidden).
-export function Sidebar() {
+// Sidebar md ke atas: nempel di kiri, tinggi penuh layar, isinya bisa
+// scroll sendiri kalau memanjang.
+export function Sidebar({ email }: { email: string }) {
   const pathname = usePathname();
+  const { openAccount } = useAccount();
+  const { openAdd } = useTransactionSheet();
 
   return (
-    <nav
-      aria-label="Navigasi utama"
-      className="hidden md:flex flex-col gap-1 w-[220px] shrink-0 p-4 border-r border-line bg-canvas"
-    >
-      <div className="px-2 mb-3">
-        <span className="text-[15px] font-semibold tracking-tight text-fg">
-          Keuanganku
-        </span>
+    <aside className="sticky top-0 hidden h-dvh w-(--sidebar-w) shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-canvas px-4 py-5 md:flex">
+      <span className="px-2 text-[18px] font-bold leading-6 tracking-[-0.01em] text-fg">
+        Keuanganku
+      </span>
+
+      <Button
+        variant="primary"
+        size="m"
+        icon="tambah"
+        block
+        onClick={openAdd}
+      >
+        Tambah transaksi
+      </Button>
+
+      <nav aria-label="Navigasi utama" className="grid gap-1">
+        {NAV_ITEMS.map((item) => {
+          const aktif = isActive(pathname, item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={aktif ? 'page' : undefined}
+              className={cn(
+                'relative grid h-(--control-m) grid-cols-[20px_1fr] items-center gap-3 rounded-control px-3 text-body font-medium',
+                aktif
+                  ? 'text-fg'
+                  : 'text-fg-muted transition-colors hover:bg-surface-raised hover:text-fg',
+              )}
+            >
+              {aktif ? (
+                <motion.span
+                  layoutId="sidebar-pill"
+                  transition={smooth}
+                  className="pointer-events-none absolute inset-0 rounded-control border border-line bg-surface-raised"
+                />
+              ) : null}
+
+              <span className="relative z-1 grid place-items-center">
+                <Icon name={item.icon} size={20} />
+              </span>
+              <span className="relative z-1 truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="mt-auto flex min-w-0 items-center gap-2 border-t border-line pt-3">
+        <button
+          type="button"
+          onClick={openAccount}
+          title={email}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-1 py-1 text-left transition-colors hover:bg-surface-raised"
+        >
+          <Avatar email={email} />
+          <span className="min-w-0 flex-1 truncate text-[13px] text-fg-muted">
+            {email}
+          </span>
+        </button>
+
+        <form action={logout}>
+          <IconButton icon="keluar" label="Keluar" size="s" type="submit" />
+        </form>
       </div>
-      {ITEMS.map((item) => {
-        const Icon = item.icon;
-        const isActive =
-          pathname === item.href || pathname.startsWith(item.href + '/');
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isActive ? 'page' : undefined}
-            className={[
-              'flex items-center gap-2.5 px-3 py-2 rounded-[var(--radius-control)] no-underline text-[14px] transition-colors',
-              isActive
-                ? 'bg-[color-mix(in_oklab,var(--brand)_14%,transparent)] text-brand font-semibold'
-                : 'text-fg-muted hover:text-fg hover:bg-surface-raised',
-            ].join(' ')}
-          >
-            <Icon aria-hidden className="w-4 h-4" />
-            {item.label}
-          </Link>
-        );
-      })}
-    </nav>
+    </aside>
   );
 }

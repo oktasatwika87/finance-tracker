@@ -27,12 +27,12 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "Finance Tracker",
-    template: "%s | Finance Tracker",
+    default: "Keuanganku",
+    template: "%s · Keuanganku",
   },
   description:
     "Catat pemasukan, pantau pengeluaran, dan dapat insight singkat dari AI.",
-  applicationName: "Finance Tracker",
+  applicationName: "Keuanganku",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [

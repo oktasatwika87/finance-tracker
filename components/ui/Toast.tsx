@@ -127,11 +127,14 @@ type ToasterProps = {
   placement?: 'mobile' | 'desktop';
   /** Posisi absolute di dalam induknya, bukan menempel layar. */
   contained?: boolean;
+  /** Tambahan kelas, buat geser posisi toast sesuai layar. */
+  className?: string;
 };
 
 export function Toaster({
   placement = 'mobile',
   contained = false,
+  className,
 }: ToasterProps) {
   const { toasts, tutup } = useToast();
 
@@ -146,6 +149,7 @@ export function Toaster({
         placement === 'mobile'
           ? 'inset-x-4 bottom-[calc(var(--nav-h)+env(safe-area-inset-bottom)+12px)]'
           : 'right-6 bottom-6 w-[360px]',
+        className,
       )}
     >
       <AnimatePresence initial={false}>
