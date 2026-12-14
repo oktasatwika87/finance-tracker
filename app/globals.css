@@ -320,6 +320,212 @@
 
   /* Skeleton berdenyut pelan lewat opacity, tanpa efek kilau */
   .k-skeleton { animation: k-skeleton 1.6s var(--ease-in-out) infinite; }
+
+  /* Garis waktu toast: menyusut dari kanan ke kiri. Berhenti saat toast
+     disorot atau difokus, lalu lanjut dari sisa waktunya. */
+  @keyframes k-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+  .k-countdown { transform-origin: 0 50%; animation: k-countdown var(--dur, 5000ms) linear both; }
+  .k-toast:focus-within .k-countdown { animation-play-state: paused; }
+  /* Jeda saat disorot cuma di perangkat yang beneran punya hover. */
+  @media (hover: hover) {
+    .k-toast:hover .k-countdown { animation-play-state: paused; }
+  }
+
+  /* Kisi 30 hari Analisis: 6 kolom sel 14px, jarak 4. */
+  .k-daygrid { display: grid; grid-template-columns: repeat(6, 14px); gap: 4px; }
+  .k-daygrid__cell { position: relative; width: 14px; height: 14px; border-radius: var(--radius-xs); background: var(--grid); }
+  .k-daygrid__cell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--brand);
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  .k-daygrid__cell.is-on::after {
+    opacity: 1;
+    transform: none;
+    animation: k-cell-in 420ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 20ms);
+  }
+  @keyframes k-cell-in { from { opacity: 0; transform: scale(0.4); } }
+  .k-daygrid.is-loading .k-daygrid__cell::after {
+    animation: k-cell 2400ms var(--ease-out) infinite both;
+    animation-delay: calc(var(--i) * var(--stagger-item));
+  }
+  .k-daygrid.is-paused .k-daygrid__cell::after { animation-play-state: paused; }
+  @keyframes k-cell {
+    0% { opacity: 0; transform: scale(0.4); }
+    6%, 58% { opacity: 1; transform: none; }
+    64%, 100% { opacity: 0; transform: scale(0.4); }
+  }
+  @keyframes k-cell-fade {
+    0% { opacity: 0; }
+    6%, 58% { opacity: 1; }
+    64%, 100% { opacity: 0; }
+  }
+
+  /* Teks tahap Analisis: yang baru naik dari balik mask, yang lama naik keluar */
+  .k-stage { position: relative; height: 22px; overflow: hidden; }
+  .k-stage__line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .k-stage__line.is-in { animation: k-mask-up var(--dur-smooth) var(--ease-out) both; }
+  .k-stage__line.is-out { animation: k-mask-out var(--dur-fast) var(--ease-in) both; }
+
+  /* Hasil Analisis: tiap baris visual naik dari balik mask */
+  .k-reveal__mask { display: block; overflow: hidden; }
+  .k-reveal__line {
+    display: block;
+    animation: k-mask-up 600ms var(--ease-out) both;
+    animation-delay: calc(var(--i) * 80ms);
+  }
+}
+
+/* =========================================================================
+   ILUSTRASI — enam gambar garis di kanvas 160 kali 120.
+   Gerak hanya transform, opacity, dan stroke-dashoffset. Class `is-play`
+   pada akar svg menyalakan putarannya; tanpa class itu tampil sebagai
+   frame poster.
+   ========================================================================= */
+@layer components {
+  .k-ill { display: block; flex: none; overflow: visible; }
+  .k-ill * { transform-box: view-box; }
+
+  @keyframes ill-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes ill-grow-x { from { transform: scaleX(0); } }
+  @keyframes ill-grow-y { from { transform: scaleY(0); } }
+
+  /* Dompet: koin jatuh melengkung, tutup dompet berputar di engsel. */
+  .k-ill.is-play .ill-coin-x { animation: ill-coin-x 620ms linear 200ms both; }
+  .k-ill.is-play .ill-coin-y { animation: ill-coin-y 620ms 200ms both; }
+  .k-ill.is-play .ill-coin-spin { animation: ill-coin-spin 620ms linear 200ms both; }
+  .k-ill.is-play .ill-flap { animation: ill-flap 460ms cubic-bezier(0.34, 1.56, 0.64, 1) 760ms both; }
+  .k-ill.is-play .ill-wallet { animation: ill-bump 260ms cubic-bezier(0.22, 1, 0.36, 1) 1020ms both; }
+  @keyframes ill-coin-x { from { transform: translateX(0); } to { transform: translateX(-50px); } }
+  @keyframes ill-coin-y {
+    0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+    28% { transform: translateY(-8px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    100% { transform: translateY(50px); }
+  }
+  @keyframes ill-coin-spin { 0%, 50%, 100% { transform: scaleX(1); } 25%, 75% { transform: scaleX(0.3); } }
+  @keyframes ill-flap { from { transform: rotate(-14deg); } to { transform: rotate(0deg); } }
+  @keyframes ill-bump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(2px); } }
+
+  /* Struk: keluar dari slot dengan ritme mesin cetak, baris menggambar. */
+  .k-ill.is-play .ill-receipt { animation: ill-print 900ms both; }
+  @keyframes ill-print {
+    0% { transform: translateY(-70px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+    30%, 40% { transform: translateY(-44px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+    68%, 76% { transform: translateY(-18px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+    100% { transform: translateY(0); }
+  }
+  .k-ill.is-play .ill-line {
+    stroke-dasharray: 1;
+    animation: ill-draw 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(900ms + var(--d) * 70ms);
+  }
+  .k-ill.is-play .ill-dash {
+    transform-box: fill-box;
+    transform-origin: 0% 50%;
+    animation: ill-grow-x 360ms cubic-bezier(0.22, 1, 0.36, 1) 1180ms both;
+  }
+
+  /* Amplop: surat masuk, tutup terlipat, lalu amplop terbang meninggalkan jejak. */
+  .k-ill.is-play .ill-letter { animation: ill-letter 1400ms both; }
+  .k-ill.is-play .ill-flap-back { animation: ill-flap-back 1400ms linear both; }
+  .k-ill.is-play .ill-flap-front { animation: ill-flap-front 1400ms linear both; }
+  .k-ill.is-play .ill-env-x { animation: ill-env-x 1400ms both; }
+  .k-ill.is-play .ill-env-y { animation: ill-env-y 1400ms both; }
+  .k-ill.is-play .ill-env-s { animation: ill-env-s 1400ms both; }
+  .k-ill.is-play .ill-trail { animation: ill-trail 1400ms linear both; }
+  .k-ill.is-play .ill-trail-draw { stroke-dasharray: 1; animation: ill-trail-draw 1400ms both; }
+  @keyframes ill-letter {
+    0% { transform: translateY(0); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+    25%, 100% { transform: translateY(30px); }
+  }
+  @keyframes ill-flap-back {
+    0%, 22% { opacity: 1; transform: scaleY(1); }
+    30% { opacity: 1; transform: scaleY(0); }
+    30.1%, 100% { opacity: 0; transform: scaleY(0); }
+  }
+  @keyframes ill-flap-front {
+    0%, 30% { opacity: 0; transform: scaleY(0); }
+    30.1% { opacity: 1; transform: scaleY(0); }
+    40%, 100% { opacity: 1; transform: scaleY(1); }
+  }
+  @keyframes ill-env-x {
+    0%, 46% { transform: translateX(0); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    96%, 100% { transform: translateX(44px); }
+  }
+  @keyframes ill-env-y {
+    0%, 46% { transform: translateY(0); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+    96%, 100% { transform: translateY(-46px); }
+  }
+  @keyframes ill-env-s {
+    0%, 46% { transform: rotate(0deg) scale(1); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+    96%, 100% { transform: rotate(-12deg) scale(0.55); }
+  }
+  @keyframes ill-trail { 0%, 46% { opacity: 0; } 47%, 100% { opacity: 1; } }
+  @keyframes ill-trail-draw {
+    0%, 46% { stroke-dashoffset: 1; animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    96%, 100% { stroke-dashoffset: 0; }
+  }
+
+  /* Jam pasir: dibalik sekali, lalu pasir turun sampai habis. */
+  .k-ill.is-play .ill-hg-rot { animation: ill-hg-rot 2400ms both; }
+  .k-ill.is-play .ill-sand-rot { animation: ill-sand-rot 2400ms linear both; }
+  .k-ill.is-play .ill-sand-top { animation: ill-sand-top 2400ms linear both; }
+  .k-ill.is-play .ill-sand-bot { animation: ill-sand-bot 2400ms linear both; }
+  .k-ill.is-play .ill-stream { animation: ill-stream 2400ms linear both, ill-flow 300ms linear 600ms 6; }
+  @keyframes ill-hg-rot {
+    0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1); }
+    25%, 100% { transform: rotate(180deg); }
+  }
+  @keyframes ill-sand-rot { 0%, 24.9% { opacity: 1; } 25%, 100% { opacity: 0; } }
+  @keyframes ill-sand-top {
+    0%, 24.9% { opacity: 0; transform: scaleY(1); }
+    25% { opacity: 1; transform: scaleY(1); }
+    100% { opacity: 1; transform: scaleY(0); }
+  }
+  @keyframes ill-sand-bot {
+    0%, 24.9% { opacity: 0; transform: scaleY(0); }
+    25% { opacity: 1; transform: scaleY(0); }
+    100% { opacity: 1; transform: scaleY(1); }
+  }
+  @keyframes ill-stream { 0%, 25% { opacity: 0; } 27%, 94% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes ill-flow { to { stroke-dashoffset: -6; } }
+
+  /* Colokan: colokan tercabut ke kanan, dua garis percikan menggambar. */
+  .k-ill.is-play .ill-plug { animation: ill-unplug 520ms cubic-bezier(0.34, 1.4, 0.64, 1) 240ms both; }
+  .k-ill.is-play .ill-spark {
+    stroke-dasharray: 1;
+    animation: ill-draw 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(560ms + var(--d) * 90ms);
+  }
+  @keyframes ill-unplug { from { transform: translateX(-24px); } to { transform: translateX(0); } }
+
+  /* Bar dan target: bar tumbuh dari dasar, garis target menggambar. */
+  .k-ill.is-play .ill-bar {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: ill-grow-y var(--spring-smooth-dur) var(--spring-smooth) both;
+    animation-delay: calc(var(--d) * 90ms);
+  }
+  .k-ill.is-play .ill-target {
+    transform-box: fill-box;
+    transform-origin: 0% 50%;
+    animation: ill-grow-x 420ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  }
+  .k-ill.is-play .ill-ring { stroke-dasharray: 1; animation: ill-draw 380ms cubic-bezier(0.22, 1, 0.36, 1) 720ms both; }
+  .k-ill.is-play .ill-check { stroke-dasharray: 1; animation: ill-draw 260ms cubic-bezier(0.22, 1, 0.36, 1) 1000ms both; }
 }
 
 /* =========================================================================
@@ -336,7 +542,9 @@
   .k-enter-left,
   .k-enter-right,
   .k-enter-down,
-  .k-mask__in {
+  .k-mask__in,
+  .k-reveal__line,
+  .k-stage__line.is-in {
     animation-name: k-fade !important;
     animation-duration: var(--dur-fast) !important;
   }
@@ -351,5 +559,21 @@
 
   .k-spin {
     animation-duration: 1400ms !important;
+  }
+
+  /* Ilustrasi tampil sebagai frame poster, tidak ada yang bergeser. */
+  .k-ill *,
+  .k-ill {
+    animation: none !important;
+  }
+
+  /* Kisi Analisis berdenyut lewat opacity, sel yang terisi tetap kelihatan. */
+  .k-daygrid.is-loading .k-daygrid__cell::after {
+    animation: k-cell-fade 2400ms var(--ease-out) infinite both !important;
+    animation-delay: calc(var(--i) * var(--stagger-item)) !important;
+  }
+  .k-daygrid__cell.is-on::after {
+    animation: k-fade var(--dur-fast) linear both !important;
+    animation-delay: calc(var(--i) * 20ms) !important;
   }
 }
