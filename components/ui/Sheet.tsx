@@ -22,6 +22,8 @@ export type SheetProps = {
   variant?: SheetVariant;
   /** Fungsi yang mengembalikan kotak pemicu; kalau ada, sheet ber-morph dari situ. */
   origin?: () => DOMRect | null;
+  /** Id elemen yang dipakai buat fokus pas sheet dibuka. */
+  focusId?: string;
 };
 
 const FOKUSABLE =
@@ -60,6 +62,7 @@ export function Sheet({
   footer,
   variant = 'auto',
   origin,
+  focusId,
 }: SheetProps) {
   const kurang = usePrefersReducedMotion();
   const [desktop, setDesktop] = useState(false);
@@ -232,9 +235,13 @@ export function Sheet({
               aria-describedby={undefined}
               onOpenAutoFocus={(e) => {
                 e.preventDefault();
-                // Fokus ke field pertama di isi sheet, kalau tidak ada
-                // baru ke tombol yang paling atas.
+                // Fokus ke elemen yang dituju, kalau tidak ada baru ke field
+                // pertama di isi sheet.
+                const dituju = focusId
+                  ? document.getElementById(focusId)
+                  : null;
                 const pertama =
+                  dituju ??
                   badanRef.current?.querySelector<HTMLElement>(FOKUSABLE) ??
                   isiRef.current?.querySelector<HTMLElement>(FOKUSABLE);
                 pertama?.focus({ preventScroll: true });
@@ -316,7 +323,7 @@ export function Sheet({
                     <Dialog.Title asChild>
                       <h2 className="text-title">{title}</h2>
                     </Dialog.Title>
-                    <IconButton icon="tutup" label="Tutup" onClick={onClose} />
+                    <IconButton icon="tutup" label="Tutup" onClick={() => onClose()} />
                   </div>
 
                   <div

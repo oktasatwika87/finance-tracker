@@ -6,6 +6,7 @@ import { AccountSheetProvider } from '@/components/layout/AccountSheet';
 import { NavDirectionProvider } from '@/components/layout/NavDirection';
 import { TransactionSheetProvider } from '@/components/transactions/TransactionSheetContext';
 import { ToastProvider, Toaster } from '@/components/ui/Toast';
+import { getToday } from '@/lib/date';
 
 export default async function DashboardLayout({
   children,
@@ -16,9 +17,19 @@ export default async function DashboardLayout({
   const { data: { user } } = await supabase.auth.getUser();
   const email = user?.email ?? '';
 
+  // Kategori buat sheet transaksi. Diambil sekali di sini, bukan tiap
+  // kali sheet dibuka. RLS otomatis batasin ke global + milik sendiri.
+  const { data: kategori } = await supabase
+    .from('categories')
+    .select('id, name, type')
+    .order('name', { ascending: true });
+
   return (
     <ToastProvider>
-      <TransactionSheetProvider>
+      <TransactionSheetProvider
+        categories={kategori ?? []}
+        today={getToday()}
+      >
         <NavDirectionProvider>
           <AccountSheetProvider email={email}>
             <div className="flex min-h-dvh bg-canvas md:items-start">

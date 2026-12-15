@@ -90,9 +90,11 @@ export const CategoryChip = forwardRef<
 });
 
 export type ChipGroupItem = {
-  /** Nama kategori, mis. "Makanan". */
+  /** Nilai chip, jadi kunci terpilih di dalam grup. */
   name: string;
   type: 'income' | 'expense';
+  /** Data chip kustom; kalau kosong, chip pakai nama buat cari emoji. */
+  chip?: CategoryChipData;
 };
 
 export type ChipGroupProps = {
@@ -151,7 +153,7 @@ export function ChipGroup({
           ref={(el) => {
             buttons.current[i] = el;
           }}
-          category={item.name}
+          category={item.chip ?? item.name}
           type={item.type}
           selected={item.name === value}
           tabIndex={i === index ? 0 : -1}
