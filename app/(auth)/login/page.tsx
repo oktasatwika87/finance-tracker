@@ -1,76 +1,21 @@
-'use client';
+import { LoginForm } from './LoginForm';
 
-import { useActionState } from 'react'
-import { login } from './actions'
+// Pesan dari callback auth. Kode lain diabaikan, jadi pesan bahasa
+// Inggris dari Supabase gak pernah sampai ke layar.
+const PESAN_KONFIRMASI =
+  'Link konfirmasi sudah tidak berlaku. Coba masuk, atau daftar ulang.';
+const PESAN_GOOGLE =
+  'Gagal masuk dengan Google. Coba lagi, atau pakai email dan kata sandi.';
 
-export default function LoginPage() {
-  const [state, formAction, isPending] = useActionState(login, null)
+export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
+  const params = await searchParams;
+  const kode = typeof params.error === 'string' ? params.error : '';
 
-  return (
-    <main className="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-canvas text-fg">
-      <div className="w-full max-w-sm bg-surface border border-line rounded-[var(--radius-card)] p-6 shadow-[inset_0_1px_0_rgb(255_255_255_0.04)]">
-        <h1 className="mt-0 mb-1 text-[22px] font-semibold tracking-tight">
-          Masuk
-        </h1>
-        <p className="mt-0 mb-6 text-sm text-fg-muted">
-          Catat transaksi dan lihat insight keuanganmu.
-        </p>
+  // Perbandingan langsung, jangan lewat indeks objek. Kode aneh kayak
+  // "toString" cuma akan dianggap kode yang gak dikenal.
+  let pesan: string | undefined;
+  if (kode === 'auth_callback_failed') pesan = PESAN_KONFIRMASI;
+  else if (kode === 'google_gagal') pesan = PESAN_GOOGLE;
 
-        <form action={formAction} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="email" className="text-sm text-fg-muted">
-              Email
-            </label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              required
-              className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg placeholder:text-fg-subtle focus:border-line-strong transition-colors"
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="text-sm text-fg-muted">
-              Password
-            </label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              required
-              className="w-full px-3.5 py-2.5 rounded-[var(--radius-control)] bg-surface-sunken border border-line text-fg placeholder:text-fg-subtle focus:border-line-strong transition-colors"
-            />
-          </div>
-
-          {state?.error && (
-            <p className="m-0 text-sm text-expense" role="alert">
-              {state.error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={isPending}
-            className="mt-2 w-full px-4 py-2.5 rounded-[var(--radius-control)] bg-brand text-on-brand font-semibold transition-transform active:scale-[0.97] disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {isPending ? 'Memproses...' : 'Masuk'}
-          </button>
-        </form>
-
-        {/* Google OAuth belum dikonfigurasi — sembunyikan tombol tanpa menghapus kode route/action
-        <form action={loginWithGoogle}>
-          <button type="submit">Login dengan Google</button>
-        </form>
-        */}
-
-        <p className="mt-6 mb-0 text-sm text-fg-muted text-center">
-          Belum punya akun?{' '}
-          <a href="/register" className="text-brand hover:underline">
-            Daftar di sini
-          </a>
-        </p>
-      </div>
-    </main>
-  )
+  return <LoginForm pesanCallback={pesan} />;
 }

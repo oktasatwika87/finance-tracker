@@ -2,8 +2,20 @@ import { z } from 'zod';
 
 export const authSchema = z.object({
   email: z.string().email('Email tidak valid'),
-  password: z.string().min(6, 'Password minimal 6 karakter'),
+  password: z.string().min(6, 'Kata sandi minimal 6 karakter'),
 });
+
+// Daftar pakai tiga field, jadi kata sandi ulang dicek di sini.
+export const registerSchema = z
+  .object({
+    email: z.string().email('Email tidak valid'),
+    password: z.string().min(6, 'Kata sandi minimal 6 karakter'),
+    confirmPassword: z.string().min(1, 'Ulangi kata sandinya dulu'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ['confirmPassword'],
+    error: 'Kata sandi tidak cocok',
+  });
 
 // z.iso.date() ngecek tanggalnya beneran ada (2026-02-31 ditolak),
 // bukan cuma bentuk YYYY-MM-DD. Regex doang bikin tanggal ngawur lolos

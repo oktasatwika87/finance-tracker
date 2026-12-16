@@ -126,6 +126,10 @@
   --press-scale-card: 0.99;
   --rubber: 0.2;
 
+  /* Jeda tambahan buat isi halaman auth. Di desktop isinya mulai
+     120 ms setelah urutan di HP. */
+  --auth-tunda: 0ms;
+
   /* Pegas Motion, disampel jadi linear(). snappy buat tap, smooth buat sheet. */
   --spring-snappy: linear(0, 0.029, 0.094, 0.184, 0.281, 0.383, 0.478, 0.568, 0.647, 0.718, 0.779, 0.828, 0.87, 0.903, 0.93, 0.951, 0.967, 0.979, 0.989, 0.995, 1, 1.003, 1.004, 1.005, 1.006, 1.006, 1.005, 1.005, 1.004, 1.004, 1.003, 1.003, 1.002, 1.002, 1.001, 1.001, 1);
   --spring-snappy-dur: 424ms;
@@ -133,6 +137,13 @@
   --spring-smooth-dur: 508ms;
 
   color-scheme: dark;
+}
+
+/* Isi halaman auth di desktop mulai 120 ms setelah urutan di HP. */
+@media (min-width: 1024px) {
+  :root {
+    --auth-tunda: 120ms;
+  }
 }
 
 /* Petakan variabel :root ke utility Tailwind v4 (bg-canvas, text-fg, dll).
@@ -298,6 +309,45 @@
   .k-enter-left { animation: k-in-left var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
   .k-enter-right { animation: k-in-right var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
   .k-enter-down { animation: k-in-down var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
+
+  /* ---------- Halaman auth ---------- */
+  /* Isi form masuk satu-satu, urut dari judul sampai tautan. */
+  .auth-enter {
+    animation: k-in-up var(--dur-enter) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger-card) + var(--auth-tunda, 0ms));
+  }
+  .auth-mask-in {
+    display: inline-block;
+    animation: k-mask-up var(--dur-enter) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger-card) + var(--auth-tunda, 0ms));
+  }
+  /* Kolom kiri di desktop masuk dari kiri. */
+  .auth-masuk-kiri {
+    animation: k-in-left var(--dur-enter) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger-card));
+  }
+
+  /* Di desktop kartu form ikut geser naik. Di HP formnya tanpa kartu,
+     jadi gak ada yang digeser. */
+  @media (min-width: 1024px) {
+    .auth-kartu {
+      animation: k-in-up var(--dur-enter) var(--ease-out) both;
+      animation-delay: 60ms;
+    }
+  }
+
+  /* Pindah Masuk <-> Daftar: isi masuk dari kanan atau dari kiri. */
+  .auth-pindah-kanan {
+    animation: k-in-right var(--dur-smooth) var(--ease-out) both;
+  }
+  .auth-pindah-kiri {
+    animation: k-in-left var(--dur-smooth) var(--ease-out) both;
+  }
+  /* Saat pindah halaman isinya cuma digeser, jadi urutan masuk dimatikan. */
+  .auth-pindah .auth-enter,
+  .auth-pindah .auth-mask-in {
+    animation: none;
+  }
 
   /* Isi sheet akun: baris masuk satu-satu, telat 80ms dari sheet,
      lalu jeda stagger per baris. */
@@ -552,6 +602,17 @@
   .k-stage__line.is-in {
     animation-name: k-fade !important;
     animation-duration: var(--dur-fast) !important;
+  }
+
+  .auth-enter,
+  .auth-mask-in,
+  .auth-masuk-kiri,
+  .auth-kartu,
+  .auth-pindah-kanan,
+  .auth-pindah-kiri {
+    animation-name: k-fade !important;
+    animation-duration: var(--dur-fast) !important;
+    animation-fill-mode: both !important;
   }
 
   .k-grow-x,

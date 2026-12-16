@@ -19,8 +19,8 @@ export type TextInputProps = Omit<
   icon?: IconName;
   /** Elemen di ujung kanan field, mis. tombol tampilkan kata sandi. */
   end?: ReactNode;
-  /** Ganti nilainya untuk memicu getar. */
-  shakeKey?: number;
+  /** Ganti nilainya untuk memicu getar. Boleh angka atau objek. */
+  shakeKey?: number | object;
 };
 
 // Field teks 52px: label di atas, isi surface-sunken, border 1px
@@ -65,12 +65,16 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
         <div
           ref={fieldRef}
           className={cn(
-            'flex h-(--control-l) items-center gap-2 rounded-control border border-line-strong bg-surface-sunken pr-2 pl-4',
+            'flex h-(--control-l) items-center gap-2 rounded-control border pr-2 pl-4',
             'transition-[border-color_var(--dur-instant)_linear,box-shadow_var(--dur-instant)_linear]',
-            'focus-within:border-brand focus-within:ring-1 focus-within:ring-brand',
-            '[@media(hover:hover)]:hover:border-fg-subtle',
-            error && 'border-danger focus-within:border-danger focus-within:ring-danger',
-            disabled && 'border-line bg-surface',
+            'focus-within:ring-1',
+            // Border dan latar saling meniadakan, jadi error selalu
+            // kelihatan dan gak ketimpa kelas lain.
+            error
+              ? 'border-danger bg-surface-sunken focus-within:border-danger focus-within:ring-danger'
+              : disabled
+                ? 'border-line bg-surface'
+                : 'border-line-strong bg-surface-sunken focus-within:border-brand focus-within:ring-brand [@media(hover:hover)]:hover:border-fg-subtle',
           )}
         >
           {icon ? <Icon name={icon} size={20} className="text-fg-muted" /> : null}
@@ -109,41 +113,51 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
 
 // Field kata sandi. Tombol lihat/sembunyikan di ujung kanan field; fokus
 // tetap di field setelah tombol ditekan.
-export function PasswordInput(props: TextInputProps) {
-  const [show, setShow] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+export const PasswordInput = forwardRef<HTMLInputElement, TextInputProps>(
+  function PasswordInput(props, ref) {
+    const [show, setShow] = useState(false);
+    const internalRef = useRef<HTMLInputElement>(null);
 
-  return (
-    <TextInput
-      {...props}
-      ref={inputRef}
-      type={show ? 'text' : 'password'}
-      autoComplete={props.autoComplete ?? 'current-password'}
-      end={
-        <button
-          type="button"
-          aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-          aria-pressed={show}
-          // Mousedown dicegat supaya fokus gak pindah ke tombol, kursor
-          // tetap di dalam field.
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            setShow((v) => !v);
-            inputRef.current?.focus();
-          }}
-          className="grid size-9 shrink-0 place-items-center rounded-inner text-fg-muted transition-colors duration-(--dur-instant) [@media(hover:hover)]:hover:bg-surface-raised [@media(hover:hover)]:hover:text-fg"
-        >
-          <motion.span
-            key={show ? 'sembunyi' : 'lihat'}
-            initial={{ y: show ? -8 : 8, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={snappy}
-            className="block"
+    // Ref dari luar dan ref internal dipakai bareng, supaya tombol mata
+    // tetep bisa memfokuskan field.
+    const setRef = (node: HTMLInputElement | null) => {
+      internalRef.current = node;
+      if (typeof ref === 'function') ref(node);
+      else if (ref) ref.current = node;
+    };
+
+    return (
+      <TextInput
+        {...props}
+        ref={setRef}
+        type={show ? 'text' : 'password'}
+        autoComplete={props.autoComplete ?? 'current-password'}
+        end={
+          <button
+            type="button"
+            aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+            aria-pressed={show}
+            // Mousedown dicegat supaya fokus gak pindah ke tombol, kursor
+            // tetap di dalam field.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              setShow((v) => !v);
+              internalRef.current?.focus();
+            }}
+            className="grid size-9 shrink-0 place-items-center rounded-inner text-fg-muted transition-colors duration-(--dur-instant) [@media(hover:hover)]:hover:bg-surface-raised [@media(hover:hover)]:hover:text-fg"
           >
-            <Icon name={show ? 'sembunyi' : 'lihat'} size={20} />
-          </motion.span>
-        </button>
-      }
-    />
-  );
-}
+            <motion.span
+              key={show ? 'sembunyi' : 'lihat'}
+              initial={{ y: show ? -8 : 8, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={snappy}
+              className="block"
+            >
+              <Icon name={show ? 'sembunyi' : 'lihat'} size={20} />
+            </motion.span>
+          </button>
+        }
+      />
+    );
+  },
+);
