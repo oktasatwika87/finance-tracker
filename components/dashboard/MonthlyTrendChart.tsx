@@ -1,150 +1,216 @@
 'use client';
 
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import type { CSSProperties } from 'react';
 import { Card } from '@/components/ui/Card';
-import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
+import { cn } from '@/lib/cn';
+import { formatRupiah, formatRupiahRingkas } from '@/lib/format';
 
-const formatIDR = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-});
+// Tinggi chart, garis bantu, dan tinggi area plot. Label bulan di bawah
+// garis dasar.
+const ATAS = 24.5;
+const BAWAH = 196.5;
 
-const formatCompact = new Intl.NumberFormat('id-ID', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
-
-const SERIES_LABEL: Record<string, string> = {
-  income: 'Pemasukan',
-  expense: 'Pengeluaran',
+export type TrenBulan = {
+  month: string;
+  income: number;
+  expense: number;
 };
 
-// BarChart grouped: 6 bulan terakhir, bar income brand & expense merah.
-// Bar maks 24px, gap 2px antar sepasang. Tooltip custom di surface-raised.
+// Bulatkan angka sumbu jadi langkah enak: 1, 1,5, 2, 2,5, 3, 4, 5.
+function langkahNice(v: number): number {
+  if (v <= 0) return 1;
+  const exp = Math.floor(Math.log10(v));
+  const dasar = Math.pow(10, exp);
+  const n = v / dasar;
+  const kandidat = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+  for (const k of kandidat) {
+    if (n <= k + 1e-9) return k * dasar;
+  }
+  return 10 * dasar;
+}
+
+// Kartu Tren 6 bulan: bar pemasukan dan pengeluaran per bulan, plus
+// tabel sisa di desktop.
 export function MonthlyTrendChart({
   data,
+  catatan,
 }: {
-  data: { month: string; income: number; expense: number }[];
+  data: TrenBulan[];
+  /** Catatan di bawah chart, mis. "Oktober dihitung s.d. 17 Okt." */
+  catatan?: string;
 }) {
-  const reducedMotion = usePrefersReducedMotion();
+  const maks = data.reduce((s, d) => Math.max(s, d.income, d.expense), 0);
+  const atas = langkahNice(maks / 3) * 3;
 
-  if (data.every((d) => d.income === 0 && d.expense === 0)) {
-    return (
-      <Card className="flex flex-col">
-        <div className="text-[13px] text-fg-muted mb-2">
-          Tren 6 bulan terakhir
-        </div>
-        <div className="flex flex-1 items-center justify-center py-6">
-          <p className="text-sm text-fg-muted m-0">
-            Belum ada transaksi di 6 bulan terakhir.
-          </p>
-        </div>
-      </Card>
-    );
-  }
-
-  const srSummary =
-    'Tren 6 bulan terakhir. ' +
-    data
-      .map(
-        (d) =>
-          `${d.month}: pemasukan ${formatIDR.format(d.income)}, pengeluaran ${formatIDR.format(d.expense)}`
-      )
-      .join('; ') +
-    '.';
+  // Tinggi bar dalam persen area plot.
+  const tinggi = (nilai: number) => (nilai / atas) * 100;
 
   return (
-    <Card className="flex flex-col">
-      <div className="text-[13px] text-fg-muted mb-3">
-        Tren 6 bulan terakhir
-      </div>
-      <div className="flex items-center gap-4 mb-3 text-[12px] text-fg-muted">
+    <Card title="Tren 6 bulan terakhir">
+      <div className="mb-3 flex items-center gap-4 text-caption text-fg-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="block w-2.5 h-2.5 rounded-sm bg-income" />
+          <span aria-hidden className="size-2 rounded-full bg-income" />
           Pemasukan
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden className="block w-2.5 h-2.5 rounded-sm bg-expense" />
+          <span aria-hidden className="size-2 rounded-full bg-expense" />
           Pengeluaran
         </span>
       </div>
 
-      <div className="relative h-[220px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={data}
-            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-            barCategoryGap="22%"
-            barGap={2}
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <div className="relative h-[220px] w-full">
+          <div
+            className="absolute inset-x-0"
+            style={{ top: ATAS, bottom: BAWAH }}
           >
-            <CartesianGrid
-              stroke="var(--grid)"
-              strokeDasharray="0"
-              vertical={false}
-            />
-            <XAxis
-              dataKey="month"
-              stroke="transparent"
-              tick={{ fill: 'var(--fg-muted)', fontSize: 12 }}
-              tickLine={false}
-              axisLine={false}
-              padding={{ left: 8 }}
-            />
-            <YAxis
-              orientation="right"
-              stroke="transparent"
-              tick={{ fill: 'var(--fg-muted)', fontSize: 12 }}
-              tickLine={false}
-              axisLine={false}
-              width={48}
-              tickFormatter={(v: number) => formatCompact.format(v)}
-            />
-            <Tooltip
-              cursor={{ fill: 'var(--line)' }}
-              contentStyle={{
-                background: 'var(--surface-raised)',
-                border: '1px solid var(--line-strong)',
-                borderRadius: 12,
-                color: 'var(--fg)',
-                fontSize: 12,
-              }}
-              labelStyle={{ color: 'var(--fg-muted)', marginBottom: 4 }}
-              itemStyle={{ color: 'var(--fg)' }}
-              formatter={(value, name) => [
-                formatIDR.format(Number(value ?? 0)),
-                SERIES_LABEL[String(name)] ?? String(name),
-              ]}
-            />
-            <Bar
-              dataKey="income"
-              fill="var(--income)"
-              maxBarSize={24}
-              radius={[4, 4, 0, 0]}
-              isAnimationActive={!reducedMotion}
-              animationDuration={700}
-            />
-            <Bar
-              dataKey="expense"
-              fill="var(--expense)"
-              maxBarSize={24}
-              radius={[4, 4, 0, 0]}
-              isAnimationActive={!reducedMotion}
-              animationDuration={700}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+            <div aria-hidden className="absolute inset-0">
+              {[0, 1, 2, 3].map((k) => (
+                <div
+                  key={k}
+                  className="absolute inset-x-0 h-px bg-grid"
+                  style={{ bottom: `${(k / 3) * 100}%` }}
+                />
+              ))}
+            </div>
+
+            {[1, 2, 3].map((k) => (
+              <span
+                key={k}
+                className="absolute left-0 -translate-y-full pb-1.5 text-caption text-fg-muted"
+                style={{ bottom: `${(k / 3) * 100}%` }}
+              >
+                {formatRupiahRingkas((k / 3) * atas)}
+              </span>
+            ))}
+
+            {data.map((d, i) => (
+              <div
+                key={d.month}
+                className="absolute bottom-0 top-0 flex items-end justify-center gap-0.5"
+                style={{
+                  left: `${(i / data.length) * 100}%`,
+                  width: `${100 / data.length}%`,
+                }}
+              >
+                <div
+                  className="k-grow-y w-[18px] rounded-t-[4px] bg-income lg:w-6"
+                  style={
+                    {
+                      height: `${tinggi(d.income)}%`,
+                      '--d': i,
+                    } as CSSProperties
+                  }
+                />
+                <div
+                  className="k-grow-y w-[18px] rounded-t-[4px] bg-expense lg:w-6"
+                  style={
+                    {
+                      height: `${tinggi(d.expense)}%`,
+                      '--d': i,
+                    } as CSSProperties
+                  }
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 flex">
+            {data.map((d) => (
+              <span
+                key={d.month}
+                className="flex-1 text-center text-caption text-fg-muted"
+              >
+                {d.month}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <table className="hidden w-full border-collapse lg:table">
+          <caption className="sr-only">
+            Pemasukan, pengeluaran, dan sisa per bulan
+          </caption>
+          <thead>
+            <tr>
+              <th
+                scope="col"
+                className="border-b border-line py-1.5 pr-3 text-left text-caption font-medium text-fg-muted"
+              >
+                Bulan
+              </th>
+              <th
+                scope="col"
+                className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
+              >
+                Pemasukan
+              </th>
+              <th
+                scope="col"
+                className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
+              >
+                Pengeluaran
+              </th>
+              <th
+                scope="col"
+                className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
+              >
+                Sisa
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((d, i) => {
+              const terakhir = i === data.length - 1;
+              const garis = terakhir ? '' : 'border-b border-line';
+              return (
+                <tr key={d.month}>
+                  <td
+                    className={cn(
+                      'py-1.5 pr-3 text-left text-body',
+                      garis,
+                      terakhir && 'font-semibold',
+                    )}
+                  >
+                    {d.month}
+                  </td>
+                  <td
+                    className={cn(
+                      'py-1.5 pl-3 text-right text-body tabular-nums',
+                      garis,
+                      terakhir && 'font-semibold',
+                    )}
+                  >
+                    {formatRupiah(d.income)}
+                  </td>
+                  <td
+                    className={cn(
+                      'py-1.5 pl-3 text-right text-body tabular-nums',
+                      garis,
+                      terakhir && 'font-semibold',
+                    )}
+                  >
+                    {formatRupiah(d.expense)}
+                  </td>
+                  <td
+                    className={cn(
+                      'py-1.5 pl-3 text-right text-body tabular-nums',
+                      garis,
+                      terakhir && 'font-semibold',
+                    )}
+                  >
+                    {formatRupiah(d.income - d.expense)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
 
-      <span className="sr-only">{srSummary}</span>
+      {catatan ? (
+        <p className="mt-2 text-caption text-fg-muted">{catatan}</p>
+      ) : null}
     </Card>
   );
 }

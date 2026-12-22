@@ -44,12 +44,24 @@ export function useNavDirection(): Arah {
 // Pembungkus isi halaman. Isi masuk dari arah tab tujuan.
 export function TransisiHalaman({ children }: { children: ReactNode }) {
   const arah = useNavDirection();
+  const pathname = usePathname();
+
+  // Dashboard punya intro sendiri: kartu masuk satu-satu. Kalau pembungkus
+  // juga bergerak, geraknya dobel. Halaman lain tetap pakai k-enter.
+  const diDashboard = pathname === '/dashboard';
+
   const kelas =
     arah === 'kanan'
       ? 'k-enter-right'
       : arah === 'kiri'
         ? 'k-enter-left'
-        : 'k-enter';
+        : diDashboard
+          ? ''
+          : 'k-enter';
 
-  return <div className={kelas}>{children}</div>;
+  return (
+    <div className={kelas} data-arah={arah}>
+      {children}
+    </div>
+  );
 }

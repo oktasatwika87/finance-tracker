@@ -360,12 +360,43 @@
   .k-fade { animation: k-fade var(--dur-fast) var(--ease-out) both; }
   .k-fade-out { animation: k-fade-out var(--dur-fast) var(--ease-in) both; }
 
-  .k-grow-x { animation: k-grow-x var(--dur-smooth) var(--spring-smooth) both; }
-  .k-grow-y { animation: k-grow-y var(--dur-smooth) var(--spring-smooth) both; }
+  /* Bar dan garis siap digeser. Geraknya nyala pas kartunya kelihatan,
+     lihat blok Dashboard di bawah. */
+  .k-grow-x { transform-origin: 0 50%; }
+  .k-grow-y { transform-origin: 50% 100%; }
 
   /* Garis chart yang menggambar */
-  .k-chart-draw { stroke-dasharray: 1; animation: k-draw var(--dur-draw) var(--ease-out) both; }
-  .k-dot-in { transform-box: fill-box; transform-origin: center; animation: k-dot-in var(--spring-snappy-dur) var(--spring-snappy) both; }
+  .k-chart-draw { stroke-dasharray: 1; }
+  .k-dot-in { transform-box: fill-box; transform-origin: center; }
+
+  /* ---------- Dashboard ---------- */
+  /* Kartu dashboard ditahan dulu, muncul pas pertama kali kelihatan.
+     Tanpa JavaScript kartu tetap tampil. */
+  .k-tahan { opacity: 0; transform: translateY(var(--shift-md)); }
+  @media (scripting: none) {
+    .k-tahan { opacity: 1; transform: none; }
+  }
+  /* Kartu masuk satu-satu, jeda = --i x stagger-card */
+  .k-muncul {
+    animation: k-in-up var(--dur-enter) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger-card));
+  }
+  /* Isi kartu ikut bergerak bareng kartunya: bar tumbuh dari kiri (40ms
+     per baris), bar bulat tumbuh dari dasar (50ms per bulan), garis
+     menggambar, area muncul, titik hari ini muncul sekali. */
+  .k-muncul .k-grow-x { animation: k-grow-x var(--dur-smooth) var(--spring-smooth) both; animation-delay: calc(var(--d, 0) * var(--stagger-item)); }
+  .k-muncul .k-grow-y { animation: k-grow-y var(--dur-smooth) var(--spring-smooth) both; animation-delay: calc(var(--d, 0) * 50ms); }
+  .k-muncul .k-chart-draw { animation: k-draw var(--dur-draw) var(--ease-out) both; animation-delay: 250ms; }
+  .k-muncul .k-chart-masuk { animation: k-fade var(--dur-draw) var(--ease-out) both; animation-delay: 250ms; }
+  .k-muncul .k-chart-lama { animation: k-fade var(--dur-smooth) var(--ease-out) both; animation-delay: 200ms; }
+  .k-muncul .k-dot-in { animation: k-dot-in var(--spring-snappy-dur) var(--spring-snappy) both; animation-delay: 950ms; }
+
+  /* Pindah tab: isi digeser pembungkus halaman, jadi kartu dalam gak
+     ikut masuk satu-satu. */
+  [data-arah="kiri"] .k-enter,
+  [data-arah="kanan"] .k-enter {
+    animation: none;
+  }
 
   .k-shake { animation: k-shake var(--dur-shake) linear both; }
   /* Sorotan baris baru: nunggu sebentar, lalu memudar 1,6 detik. */
@@ -596,6 +627,7 @@
   .k-enter-left,
   .k-enter-right,
   .k-enter-down,
+  .k-muncul,
   .acc-enter,
   .k-mask__in,
   .k-reveal__line,

@@ -1,127 +1,105 @@
 'use client';
 
-import { motion } from 'motion/react';
+import type { CSSProperties } from 'react';
 import { Card } from '@/components/ui/Card';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
-import { getCategoryStyle } from '@/lib/category-style';
-import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
+import { getCategoryStyle, toneBarClass } from '@/lib/category-style';
+import { formatRupiah } from '@/lib/format';
 
-const formatIDR = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-});
-
-// Batas kategori tampil individual; sisanya dilipat jadi "Lainnya".
+// Batas kategori tampil individual; sisanya digabung jadi "Lainnya".
 const TOP_N = 5;
 
-type Row = {
+export type KategoriAmount = {
   categoryName: string;
   amount: number;
 };
 
-function prepareRows(data: Row[]): Row[] {
-  const sorted = [...data].sort((a, b) => b.amount - a.amount);
-  if (sorted.length <= TOP_N) return sorted;
+// Lima kategori terbesar, sisanya jadi satu baris "Lainnya" berikon kotak.
+// Kategori asli yang namanya "Lainnya" ikut digabung ke baris itu, jadi
+// gak ada dua baris dengan nama sama.
+function siapkanBaris(data: KategoriAmount[]): KategoriAmount[] {
+  const asli = data.filter((d) => d.categoryName === 'Lainnya');
+  const lain = data
+    .filter((d) => d.categoryName !== 'Lainnya')
+    .sort((a, b) => b.amount - a.amount);
 
-  const top = sorted.slice(0, TOP_N);
-  const rest = sorted.slice(TOP_N);
-  const restAmount = rest.reduce((sum, r) => sum + r.amount, 0);
-  return [...top, { categoryName: 'Lainnya', amount: restAmount }];
+  const top = lain.slice(0, TOP_N);
+  const sisa = lain.slice(TOP_N);
+
+  const jumlahSisa = sisa.reduce((s, d) => s + d.amount, 0);
+  const jumlahAsli = asli.reduce((s, d) => s + d.amount, 0);
+  const jumlahGrup = jumlahSisa + jumlahAsli;
+
+  const baris = [...top];
+  if (jumlahGrup > 0) {
+    baris.push({ categoryName: 'Lainnya', amount: jumlahGrup });
+  }
+  return baris;
 }
 
+// Kartu Per kategori: lima kategori terbesar bulan ini plus grup
+// "Lainnya", lengkap dengan persennya.
 export function CategoryBreakdown({
   data,
   totalExpense,
 }: {
-  data: Row[];
+  data: KategoriAmount[];
   totalExpense: number;
 }) {
-  const reducedMotion = usePrefersReducedMotion();
-
-  if (data.length === 0) {
-    return (
-      <Card className="flex flex-col">
-        <div className="text-[13px] text-fg-muted mb-2">
-          Pengeluaran per kategori
-        </div>
-        {/* Empty state di tengah sisa ruang kartu. */}
-        <div className="flex flex-1 items-center justify-center py-6">
-          <p className="text-sm text-fg-muted m-0">
-            Belum ada pengeluaran bulan ini.
-          </p>
-        </div>
-      </Card>
-    );
-  }
-
-  const rows = prepareRows(data);
-  const safeTotal = totalExpense > 0 ? totalExpense : 1;
+  const baris = siapkanBaris(data);
 
   return (
-    <Card className="flex flex-col">
-      <div className="text-[13px] text-fg-muted mb-3">
-        Pengeluaran per kategori
-      </div>
-      <ul className="m-0 p-0 list-none flex flex-col gap-3">
-        {rows.map((row, i) => {
-          const pct = Math.round((row.amount / safeTotal) * 100);
-          // Grup lipatan "Lainnya" memakai gaya kategori "Lainnya" dari
-          // category-style (netral, ikon kotak). "Tanpa kategori" dan
-          // kategori buatan sendiri tidak ada di pemetaan, jadi tetap
-          // jatuh ke gaya netral berikon label.
-          const style = getCategoryStyle(row.categoryName, 'expense');
-          const colorHex = style.colorHex;
-          const trackTint = `color-mix(in oklab, ${colorHex} 100%, transparent)`;
-          const barWidth = Math.max(pct, row.amount > 0 ? 2 : 0);
+    <Card title="Per kategori">
+      <div className="grid gap-3">
+        {baris.map((barisItem, i) => {
+          const gaya = getCategoryStyle(barisItem.categoryName, 'expense');
+          const persen =
+            totalExpense > 0 ? (barisItem.amount / totalExpense) * 100 : 0;
+          const labelPersen =
+            persen > 0 && persen < 1 ? '<1%' : `${Math.round(persen)}%`;
 
           return (
-            <motion.li
-              key={row.categoryName + i}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: 0.35,
-                delay: reducedMotion ? 0 : Math.min(i * 0.06, 0.4),
-                ease: [0.22, 1, 0.36, 1],
-              }}
-              className="flex flex-col gap-1.5"
+            <div
+              key={barisItem.categoryName}
+              className="grid grid-cols-[32px_minmax(0,1fr)] items-center gap-x-3"
             >
-              <div className="flex items-center gap-2.5">
-                <CategoryIcon
-                  categoryName={row.categoryName}
-                  type="expense"
-                  size={32}
-                />
-                <span className="text-sm text-fg">{row.categoryName}</span>
-                <span className="ml-auto tabular-nums text-sm text-fg font-medium">
-                  {formatIDR.format(row.amount)}
-                </span>
-                <span className="text-[12px] text-fg-muted tabular-nums w-10 text-right">
-                  {pct === 0 && row.amount > 0 ? '<1%' : `${pct}%`}
-                </span>
+              <CategoryIcon
+                categoryName={barisItem.categoryName}
+                type="expense"
+                size={32}
+              />
+
+              <div className="grid min-w-0 gap-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate text-body font-medium text-fg">
+                    {barisItem.categoryName}
+                  </span>
+                  <span className="shrink-0 text-body-strong tabular-nums text-fg">
+                    {formatRupiah(barisItem.amount)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-sunken">
+                    <div
+                      className={`k-grow-x h-full rounded-full ${toneBarClass(gaya.tone)}`}
+                      style={
+                        {
+                          width: `${Math.max(persen, 1)}%`,
+                          '--d': i,
+                        } as CSSProperties
+                      }
+                    />
+                  </div>
+                  <span className="w-9 text-right text-caption tabular-nums text-fg-muted">
+                    {labelPersen}
+                  </span>
+                </div>
               </div>
-              <div className="h-1.5 rounded-full bg-surface-sunken overflow-hidden">
-                <motion.div
-                  aria-hidden
-                  className="h-full rounded-full origin-left"
-                  style={{
-                    background: trackTint,
-                    minWidth: barWidth > 0 ? 2 : 0,
-                  }}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: pct / 100 }}
-                  transition={{
-                    duration: 0.5,
-                    delay: reducedMotion ? 0 : Math.min(i * 0.06 + 0.1, 0.5),
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                />
-              </div>
-            </motion.li>
+            </div>
           );
         })}
-      </ul>
+      </div>
     </Card>
   );
 }

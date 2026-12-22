@@ -40,3 +40,57 @@ export function shiftDay(iso: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+// Tanggal buat label chart dan catatan: "12 Sep".
+const HARI_BULAN = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+export function formatTanggalPendek(iso: string): string {
+  return HARI_BULAN.format(new Date(`${iso}T00:00:00Z`));
+}
+
+// Cuma nama bulan: "Sep".
+const BULAN = new Intl.DateTimeFormat('id-ID', {
+  month: 'short',
+  timeZone: 'UTC',
+});
+
+export function formatBulan(iso: string): string {
+  return BULAN.format(new Date(`${iso}T00:00:00Z`));
+}
+
+// Nama bulan panjang: "September".
+const BULAN_PANJANG = new Intl.DateTimeFormat('id-ID', {
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+export function formatBulanPanjang(iso: string): string {
+  return BULAN_PANJANG.format(new Date(`${iso}T00:00:00Z`));
+}
+
+// Tanggal panjang buat header halaman: "Sabtu, 17 Okt 2026".
+const TANGGAL_PANJANG = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+export function formatTanggalPanjang(iso: string): string {
+  return TANGGAL_PANJANG.format(new Date(`${iso}T00:00:00Z`));
+}
+
+// Angka ringkas buat label sumbu chart: 4.500.000 jadi "4,5 jt".
+const RINGKAS = new Intl.NumberFormat('id-ID', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+});
+
+export function formatRupiahRingkas(n: number): string {
+  return RINGKAS.format(Math.round(Number(n) || 0));
+}

@@ -1,123 +1,112 @@
-import type { CSSProperties } from 'react';
 import { createClient } from '@/lib/supabase/server';
-import {
-  getMonthRange,
-  getLastNMonths,
-  getTimezone,
-  getToday,
-} from '@/lib/date';
+import { getLastNMonths, getToday } from '@/lib/date';
 import { buildSpendingPace } from '@/lib/spending-pace';
+import {
+  formatBulanPanjang,
+  formatTanggalPanjang,
+  formatTanggalPendek,
+} from '@/lib/format';
+import { MasukKartu } from '@/components/ui/MasukKartu';
 import { SpendingPaceCard } from '@/components/dashboard/SpendingPaceCard';
-import { BalanceSummaryCard } from '@/components/dashboard/BalanceSummaryCard';
+import { ArusKasCard } from '@/components/dashboard/ArusKasCard';
+import { AnalisisRingkasCard } from '@/components/dashboard/AnalisisRingkasCard';
+import { TransaksiTerbaruCard } from '@/components/dashboard/TransaksiTerbaruCard';
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown';
 import { MonthlyTrendChart } from '@/components/dashboard/MonthlyTrendChart';
-import { InsightTeaser } from '@/components/dashboard/InsightTeaser';
 import { WelcomeCard } from '@/components/dashboard/WelcomeCard';
+import { AnalysisPanel } from '@/components/ui/AnalysisPanel';
+import type { InsightRingkas } from '@/components/dashboard/AnalisisRingkasCard';
+import type { TransaksiTerbaru } from '@/components/dashboard/TransaksiTerbaruCard';
 
-type TransactionRow = {
-  id: string;
-  user_id: string;
-  amount: number;
-  type: 'income' | 'expense';
-  category_id: string | null;
-  note: string | null;
-  date: string;
-  created_at: string;
-  // Supabase bisa balikin relasi sebagai object atau array.
-  categories: { name: string } | { name: string }[] | null;
-};
-
-function categoryName(row: TransactionRow): string {
-  const c = row.categories;
-  if (!c) return 'Tanpa kategori';
-  if (Array.isArray(c)) return c[0]?.name ?? 'Tanpa kategori';
-  return c.name;
-}
-
-// Label bulan sekarang dalam Bahasa Indonesia.
-const monthLongFmt = new Intl.DateTimeFormat('id-ID', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: getTimezone(),
-});
-
-// Server component: ambil user + transaksi + insight terakhir.
-// Semua query jalan paralel (Promise.all), bukan waterfall.
-// Agregasi dilakukan di JS — di luar scope pakai RPC/function SQL.
+// Server component: ambil transaksi + analisis terakhir. Semua query jalan
+// paralel (Promise.all), bukan waterfall. Agregasi dilakukan di JS.
 export default async function DashboardPage() {
   const supabase = await createClient();
 
-  const monthRange = getMonthRange(0);
-  const lastNMonths = getLastNMonths(6);
-  const queryStart = lastNMonths[0].start;
-  const queryEnd = lastNMonths[lastNMonths.length - 1].end;
   const today = getToday();
+  const bulanEnam = getLastNMonths(6);
+  const mulai = bulanEnam[0].start;
+  const bulanIni = bulanEnam[bulanEnam.length - 1];
 
-  // Paralel: transactions + insight terakhir.
-  const [txResult, insightResult] = await Promise.all([
+  const kolom =
+    'id, user_id, amount, type, category_id, note, date, created_at, categories(name)';
+
+  // Paralel: transaksi 6 bulan, transaksi terbaru, analisis terakhir.
+  // Semua query dibatasi date <= today, jadi transaksi bertanggal masa
+  // depan gak ikut dihitung.
+  const [txResult, terbaruResult, insightResult] = await Promise.all([
     supabase
       .from('transactions')
-      .select(
-        'id, user_id, amount, type, category_id, note, date, created_at, categories(name)'
-      )
-      .gte('date', queryStart)
-      .lte('date', queryEnd),
+      .select(kolom)
+      .gte('date', mulai)
+      .lte('date', today),
+    supabase
+      .from('transactions')
+      .select(kolom)
+      .lte('date', today)
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(5),
     supabase
       .from('insights')
-      .select('id, content, created_at')
+      .select('content, created_at, period_start, period_end')
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
   ]);
 
-  if (txResult.error) {
+  if (txResult.error || terbaruResult.error) {
+    console.error(
+      'Gagal memuat data dashboard',
+      txResult.error ?? terbaruResult.error,
+    );
     return (
-      <div className="px-4 md:px-6 py-5 md:py-6 max-w-[1200px] mx-auto">
-        <h1 className="mt-0 mb-4 text-[22px] font-semibold tracking-tight">
-          Ringkasan
-        </h1>
-        <p className="text-expense text-sm" role="alert">
-          Gagal memuat transaksi: {txResult.error.message}
+      <div className="px-4 py-4 md:px-8 md:py-8">
+        <p role="alert" className="text-body text-expense">
+          Gagal memuat data. Coba muat ulang halaman.
         </p>
       </div>
     );
   }
 
-  const rows = (txResult.data ?? []) as TransactionRow[];
+  if (insightResult.error) {
+    console.error('Gagal memuat analisis terakhir', insightResult.error);
+  }
 
-  // Konsistensi angka "bulan ini": cuma transaksi s.d. hari ini. Kalau
-  // gak, kartu saldo/arus kas bisa beda dari SpendingPaceCard kalau ada
-  // transaksi bertanggal masa depan.
-  const thisMonthRows = rows.filter(
-    (r) =>
-      r.date >= monthRange.start &&
-      r.date <= monthRange.end &&
-      r.date <= today
+  const rows = (txResult.data ?? []) as TransaksiTerbaru[];
+  const terbaru = (terbaruResult.data ?? []) as TransaksiTerbaru[];
+  const insight = (insightResult.data ?? null) as InsightRingkas | null;
+
+  // Transaksi bulan ini, s.d. hari ini.
+  const bulanIniRows = rows.filter(
+    (r) => r.date >= bulanIni.start && r.date <= today,
   );
 
-  // Total income/expense bulan ini.
   let totalIncome = 0;
   let totalExpense = 0;
-  for (const r of thisMonthRows) {
+  for (const r of bulanIniRows) {
     if (r.type === 'income') totalIncome += r.amount;
     else totalExpense += r.amount;
   }
-  const balance = totalIncome - totalExpense;
 
-  // Group expense per kategori, sorted descending.
-  const byCategory = new Map<string, number>();
-  for (const r of thisMonthRows) {
+  // Pengeluaran per kategori, urut dari yang terbesar.
+  const perKategori = new Map<string, number>();
+  for (const r of bulanIniRows) {
     if (r.type !== 'expense') continue;
-    const name = categoryName(r);
-    byCategory.set(name, (byCategory.get(name) ?? 0) + r.amount);
+    const c = r.categories;
+    const name = !c
+      ? 'Tanpa kategori'
+      : Array.isArray(c)
+        ? (c[0]?.name ?? 'Tanpa kategori')
+        : c.name;
+    perKategori.set(name, (perKategori.get(name) ?? 0) + r.amount);
   }
-  const expenseByCategory = Array.from(byCategory.entries())
+  const kategoriAmount = Array.from(perKategori.entries())
     .map(([categoryName, amount]) => ({ categoryName, amount }))
     .sort((a, b) => b.amount - a.amount);
 
-  // Trend per bulan: filter rows by month range lalu sum income/expense.
-  // Pakai rows lengkap (bukan thisMonthRows) karena ini multi-bulan.
-  const monthlyTrend = lastNMonths.map((m) => {
+  // Tren per bulan, dihitung dari transaksi yang sama.
+  const tren = bulanEnam.map((m) => {
     let income = 0;
     let expense = 0;
     for (const r of rows) {
@@ -128,93 +117,76 @@ export default async function DashboardPage() {
     return { month: m.label, income, expense };
   });
 
-  // Spending pace: bulan ini & bulan lalu dihitung terpisah di
-  // buildSpendingPace, transaksi setelah hari ini diabaikan.
   const pace = buildSpendingPace(rows, today);
 
-  const hasTransactions = rows.length > 0;
-
-  // Label bulan header (mis. "September 2026").
-  const monthLabel = monthLongFmt.format(new Date());
+  const kosong = rows.length === 0;
 
   return (
-    <div className="px-4 md:px-6 py-5 md:py-6 max-w-[1200px] mx-auto">
-      {/* Header: judul + nama bulan. Email sudah di header layout. */}
-      <header className="mb-5">
-        <h1 className="mt-0 mb-0.5 text-[22px] font-semibold tracking-tight">
-          Ringkasan
-        </h1>
-        <p className="mt-0 text-sm text-fg-muted">{monthLabel}</p>
+    <div className="px-4 py-4 md:px-8 md:pt-8 md:pb-12">
+      <header className="md:mb-6">
+        <h1 className="sr-only text-heading md:not-sr-only">Beranda</h1>
+        <p className="hidden text-caption text-fg-muted md:block">
+          {formatTanggalPanjang(today)}
+        </p>
       </header>
 
-      {hasTransactions ? (
-        // Satu grid (mobile-first), urutan DOM sama di mobile & desktop.
+      {kosong ? (
+        // Belum ada transaksi: kartu sambutan + panel analisis yang
+        // datanya belum cukup.
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <MasukKartu i={0} className="min-w-0 lg:col-span-8 *:h-full">
+            <WelcomeCard />
+          </MasukKartu>
+          <MasukKartu i={1} className="min-w-0 lg:col-span-4 *:h-full">
+            <AnalysisPanel
+              state="insufficient"
+              count={0}
+              min={8}
+              activeDays={new Array(30).fill(false)}
+            />
+          </MasukKartu>
+        </div>
+      ) : (
+        // Satu grid, urutan DOM sama di HP dan desktop.
         // col-span & animasi masuk cuma di wrapper sini, bukan di dalam
         // komponen kartu. *:h-full bikin kartu sebaris tingginya rata;
         // min-w-0 biar chart bisa menyusut di layar sempit.
-        // Tiap baris lg: 8 + 4 = 12, 6 + 6 = 12.
+        // Tiap baris lg: 8 + 4 = 12, 6 + 6 = 12, 12.
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div
-            className="min-w-0 lg:col-span-8 k-enter *:h-full"
-            style={{ '--i': 0 } as CSSProperties}
-          >
+          <MasukKartu i={0} className="min-w-0 lg:col-span-8 *:h-full">
             <SpendingPaceCard pace={pace} today={today} />
-          </div>
-          {/* Kolom kanan: Arus kas flex-1 supaya bawahnya sejajar hero. */}
-          <div className="min-w-0 lg:col-span-4 flex flex-col gap-4">
-            <div className="k-enter *:h-full" style={{ '--i': 1 } as CSSProperties}>
-              <InsightTeaser
-                insight={
-                  insightResult.data
-                    ? {
-                        content: insightResult.data.content,
-                        created_at: insightResult.data.created_at,
-                      }
-                    : null
-                }
-              />
-            </div>
-            <div
-              className="flex-1 k-enter *:h-full"
-              style={{ '--i': 2 } as CSSProperties}
-            >
-              <BalanceSummaryCard
+          </MasukKartu>
+
+          {/* Kolom kanan: Arus kas sama Analisis, ditumpuk. */}
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+            <MasukKartu i={1} className="min-w-0 *:h-full">
+              <ArusKasCard
                 totalIncome={totalIncome}
                 totalExpense={totalExpense}
-                balance={balance}
               />
-            </div>
+            </MasukKartu>
+            <MasukKartu i={2} className="min-w-0 flex-1 *:h-full">
+              <AnalisisRingkasCard insight={insight} />
+            </MasukKartu>
           </div>
-          <div
-            className="min-w-0 lg:col-span-6 k-enter *:h-full"
-            style={{ '--i': 3 } as CSSProperties}
-          >
+
+          <MasukKartu i={3} className="min-w-0 lg:col-span-6 *:h-full">
+            <TransaksiTerbaruCard items={terbaru} today={today} />
+          </MasukKartu>
+
+          <MasukKartu i={4} className="min-w-0 lg:col-span-6 *:h-full">
             <CategoryBreakdown
-              data={expenseByCategory}
+              data={kategoriAmount}
               totalExpense={totalExpense}
             />
-          </div>
-          <div
-            className="min-w-0 lg:col-span-6 k-enter *:h-full"
-            style={{ '--i': 4 } as CSSProperties}
-          >
-            <MonthlyTrendChart data={monthlyTrend} />
-          </div>
-        </div>
-      ) : (
-        /* Empty state: WelcomeCard menggantikan semua chart. */
-        <div className="flex flex-col gap-4">
-          <WelcomeCard />
-          <InsightTeaser
-            insight={
-              insightResult.data
-                ? {
-                    content: insightResult.data.content,
-                    created_at: insightResult.data.created_at,
-                  }
-                : null
-            }
-          />
+          </MasukKartu>
+
+          <MasukKartu i={5} className="min-w-0 lg:col-span-12 *:h-full">
+            <MonthlyTrendChart
+              data={tren}
+              catatan={`${formatBulanPanjang(bulanIni.start)} dihitung s.d. ${formatTanggalPendek(today)}.`}
+            />
+          </MasukKartu>
         </div>
       )}
     </div>

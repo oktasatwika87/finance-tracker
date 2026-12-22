@@ -1,345 +1,291 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import {
-  Area,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Card } from '@/components/ui/Card';
-import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
+import { Stat } from '@/components/ui/Stat';
 import {
-  getSpendingComparison,
-  type SpendingPace,
-} from '@/lib/spending-pace';
-import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
+  formatBulan,
+  formatRupiah,
+  formatRupiahRingkas,
+  formatTanggalPendek,
+} from '@/lib/format';
+import { getSpendingComparison, type SpendingPace } from '@/lib/spending-pace';
 
-const formatIDR = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-});
+// Tinggi chart, garis bantu, dan titik sumbu X. Label tanggal di 1, 8,
+// 15, 22, 29 sama di semua lebar layar.
+const TINGGI = 220;
+const ATAS = 28.5;
+const BAWAH = 196.5;
+const KIRI = 8;
+const TIK = [1, 8, 15, 22, 29];
 
-const formatCompact = new Intl.NumberFormat('id-ID', {
-  notation: 'compact',
-  maximumFractionDigits: 1,
-});
+type Titik = { x: number; y: number };
 
-// Label tanggal "12 Sep". Format via Date UTC supaya user di WITA/WIT
-// gak kegeser sehari gara-gara offset timezone lokal.
-const monthFmt = new Intl.DateTimeFormat('id-ID', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
+// Garis halus: tiap titik dibelokkan pakai titik sebelum & sesudahnya,
+// jadi kurvanya tidak patah-patah.
+function jalurHalus(titik: Titik[]): string {
+  if (titik.length === 0) return '';
+  if (titik.length === 1) return `M${titik[0].x},${titik[0].y}`;
 
-// Cuma nama bulan ("Sep") buat label pembanding.
-const monthOnlyFmt = new Intl.DateTimeFormat('id-ID', {
-  month: 'short',
-  timeZone: 'UTC',
-});
+  let d = `M${titik[0].x},${titik[0].y}`;
+  for (let i = 0; i < titik.length - 1; i++) {
+    const p0 = titik[i - 1] ?? titik[i];
+    const p1 = titik[i];
+    const p2 = titik[i + 1];
+    const p3 = titik[i + 2] ?? p2;
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C${c1x},${c1y} ${c2x},${c2y} ${p2.x},${p2.y}`;
+  }
+  return d;
+}
 
-type Props = {
+// Bulatkan angka sumbu jadi langkah enak: 1, 1,5, 2, 2,5, 3, 4, 5.
+function langkahNice(v: number): number {
+  if (v <= 0) return 1;
+  const exp = Math.floor(Math.log10(v));
+  const dasar = Math.pow(10, exp);
+  const n = v / dasar;
+  const kandidat = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+  for (const k of kandidat) {
+    if (n <= k + 1e-9) return k * dasar;
+  }
+  return 10 * dasar;
+}
+
+// Kartu utama: pengeluaran bulan ini dan grafik kumulatif bulan ini
+// dibandingkan bulan lalu. Nilainya ikut geser kalau grafiknya digeser.
+export function SpendingPaceCard({
+  pace,
+  today,
+}: {
   pace: SpendingPace;
-  today: string; // YYYY-MM-DD dari getToday() di server
-};
+  today: string;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [lebar, setLebar] = useState(0);
+  const [hariAktif, setHariAktif] = useState<number | null>(null);
 
-// Parse "YYYY-MM-DD" → { y, m, d } angka.
-function parseYmd(s: string): { y: number; m: number; d: number } {
-  const [y, m, d] = s.split('-').map(Number);
-  return { y, m, d };
-}
+  // Lebar chart diukur, biar titik dan teksnya pas sama artboard.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const ukur = () => setLebar(el.clientWidth);
+    ukur();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(ukur);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
-// Date UTC dari string YYYY-MM-DD — biar label tanggal stabil lintas TZ.
-function dateFromYmd(s: string): Date {
-  const { y, m, d } = parseYmd(s);
-  return new Date(Date.UTC(y, m - 1, d));
-}
+  const jumlahHari = pace.points.length;
+  const hariIni = Number(today.slice(8, 10));
 
-// "Pengeluaran bulan ini" — kartu utama dashboard.
-// Header: angka besar (AnimatedNumber) + pembanding vs bulan lalu.
-// Chart: dua garis (current solid + previous dashed), area gradient di
-// bawah current. Scrub: angka di header ikut berubah sesuai tanggal
-// yang di-hover/geser; active dot di garis current jadi penanda visual.
-//
-// Hover masa depan (day > hari ini) diperlakukan sebagai hari ini:
-// angka & label gak boleh nunjuk tanggal yang belum terjadi.
-export function SpendingPaceCard({ pace, today }: Props) {
-  const reducedMotion = usePrefersReducedMotion();
-  const [hoveredDay, setHoveredDay] = useState<number | null>(null);
-
-  const { points } = pace;
-  const { d: todayDay } = parseYmd(today);
-
-  // Recharts ngirim data sebagai object dengan key numeric. day jadi X axis.
-  const chartData = useMemo(
-    () =>
-      points.map((p) => ({
-        day: p.day,
-        current: p.current,
-        previous: p.previous,
-      })),
-    [points]
-  );
-
-  // Clamp hoveredDay ke hari ini supaya gak nunjuk masa depan.
-  const effectiveDay =
-    hoveredDay != null && hoveredDay <= todayDay ? hoveredDay : todayDay;
-  const effectivePoint = points[effectiveDay - 1];
-
-  // T = bulan ini s.d. effectiveDay, L = bulan lalu s.d. tanggal yang sama.
-  const {
-    current: displayValue,
-    previous: displayPrevious,
-    matchedDay,
-  } = getSpendingComparison(pace, effectiveDay);
-
-  // Bulan lalu dianggap ada data kalau sebulan penuhnya punya pengeluaran,
-  // walau s.d. tanggal ini masih 0.
-  const hasPrevious = pace.prevMonthTotal > 0;
-
-  const labelDate = dateFromYmd(effectivePoint?.date ?? today);
-  const prevMonthLabel = monthOnlyFmt.format(
-    new Date(Date.UTC(pace.prevYear, pace.prevMonth - 1, 1))
-  );
-  const compareRange =
-    matchedDay > 1 ? `1–${matchedDay} ${prevMonthLabel}` : `1 ${prevMonthLabel}`;
-
-  const delta = displayValue - displayPrevious;
-
-  let deltaLabel: string;
-  if (!hasPrevious) {
-    deltaLabel = 'Belum ada data bulan lalu untuk dibandingkan';
-  } else if (delta < 0) {
-    deltaLabel = `${formatIDR.format(-delta)} lebih hemat dari bulan lalu`;
-  } else if (delta > 0) {
-    deltaLabel = `${formatIDR.format(delta)} lebih banyak dari bulan lalu`;
-  } else {
-    deltaLabel = 'Sama dengan bulan lalu';
-  }
-
-  // Persen cuma kalau L > 0.
-  let deltaPctLabel: string | null = null;
-  if (hasPrevious && displayPrevious > 0 && delta !== 0) {
-    const pct = (delta / displayPrevious) * 100;
-    deltaPctLabel =
-      Math.abs(pct) < 1
-        ? '<1%'
-        : `${pct > 0 ? '+' : '−'}${Math.round(Math.abs(pct))}%`;
-  }
-
-  const deltaColorClass = !hasPrevious || delta === 0
-    ? 'text-fg-muted'
-    : delta < 0
-      ? 'text-income'
-      : 'text-expense';
-  const DeltaIcon = delta < 0 ? ArrowDownRight : ArrowUpRight;
-
-  // Ringkasan sr-only untuk screen reader.
-  const srSummary = hasPrevious
-    ? `Pengeluaran bulan ini ${formatIDR.format(displayValue)} sampai ${monthFmt.format(labelDate)}; bulan lalu ${formatIDR.format(displayPrevious)} di tanggal ${compareRange}.`
-    : `Pengeluaran bulan ini ${formatIDR.format(displayValue)} sampai ${monthFmt.format(labelDate)}. Belum ada data bulan lalu.`;
-
-  // Recharts 3 kirim activeTooltipIndex sebagai STRING, bukan number.
-  // (Lihat node_modules/recharts/es6/state/selectors/selectors.js —
-  //  activeIndex: String(activeIndex).) Parse dulu, baru cek integer.
-  function pickDayFromTooltip(state: unknown): void {
-    const idx = Number(
-      (state as { activeTooltipIndex?: unknown } | null)?.activeTooltipIndex
-    );
-    if (Number.isInteger(idx) && idx >= 0) {
-      const day = chartData[idx]?.day ?? null;
-      setHoveredDay(day);
+  const atas = useMemo(() => {
+    let maks = 0;
+    for (const p of pace.points) {
+      if (p.current != null) maks = Math.max(maks, p.current);
+      if (p.previous != null) maks = Math.max(maks, p.previous);
     }
-  }
+    return langkahNice(maks / 3) * 3;
+  }, [pace]);
 
-  // Dot khusus di index "hari ini": lingkaran utama 8px + ring surface.
-  // Custom dot pada Line — supaya aktif bareng activeDot saat hover.
-  const renderTodayDot = (props: {
-    cx?: number;
-    cy?: number;
-    payload?: { day?: number; current?: number | null };
-  }) => {
-    const { cx, cy, payload } = props;
-    if (cx == null || cy == null) return <g />;
-    if (payload?.day !== todayDay) return <g />;
-    if (payload.current == null) return <g />;
-    return (
-      <g>
-        <circle
-          cx={cx}
-          cy={cy}
-          r={8}
-          fill="var(--brand)"
-          stroke="var(--surface)"
-          strokeWidth={2}
-        />
-      </g>
-    );
+  const x = (hari: number) =>
+    KIRI + ((hari - 1) * (lebar - 2 * KIRI)) / Math.max(1, jumlahHari - 1);
+  const y = (nilai: number) => BAWAH - (nilai / atas) * (BAWAH - ATAS);
+
+  const titikIni = pace.points
+    .filter((p) => p.current != null)
+    .map((p) => ({ x: x(p.day), y: y(p.current as number) }));
+  const titikLalu = pace.points
+    .filter((p) => p.previous != null)
+    .map((p) => ({ x: x(p.day), y: y(p.previous as number) }));
+
+  const area =
+    titikIni.length > 1
+      ? `${jalurHalus(titikIni)} L${titikIni[titikIni.length - 1].x},${BAWAH} L${titikIni[0].x},${BAWAH} Z`
+      : '';
+
+  // Angka header ngikutin hari yang digeser, defaultnya hari ini.
+  const hariTampil = Math.min(hariAktif ?? hariIni, hariIni);
+  const { current, previous, matchedDay } = getSpendingComparison(
+    pace,
+    hariTampil,
+  );
+  const tanggalTampil = pace.points[hariTampil - 1]?.date ?? today;
+
+  const adaBulanLalu = pace.prevMonthTotal > 0;
+  const bulanLalu = formatBulan(
+    `${pace.prevYear}-${String(pace.prevMonth).padStart(2, '0')}-01`,
+  );
+  const rentangLalu =
+    matchedDay > 1 ? `1–${matchedDay} ${bulanLalu}` : `1 ${bulanLalu}`;
+
+  const selisih = current - previous;
+  const delta = !adaBulanLalu
+    ? undefined
+    : selisih < 0
+      ? {
+          direction: 'down' as const,
+          text: `${formatRupiah(-selisih)} lebih hemat dari bulan lalu`,
+        }
+      : selisih > 0
+        ? {
+            direction: 'up' as const,
+            text: `${formatRupiah(selisih)} lebih banyak dari bulan lalu`,
+          }
+        : { direction: 'same' as const, text: 'Sama dengan bulan lalu' };
+
+  const catatan = `s.d. ${formatTanggalPendek(tanggalTampil)}${
+    adaBulanLalu ? `, dibanding ${rentangLalu}` : ''
+  }`;
+
+  const geser = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (lebar <= 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const hari =
+      Math.round(((px - KIRI) / (lebar - 2 * KIRI)) * (jumlahHari - 1)) + 1;
+    setHariAktif(Math.min(Math.max(hari, 1), hariIni));
   };
 
+  const nilaiTitikAktif = pace.points[(hariAktif ?? hariIni) - 1]?.current ?? 0;
+
   return (
-    <Card className="flex flex-col">
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="min-w-0">
-          <div className="text-[13px] text-fg-muted">Pengeluaran bulan ini</div>
-          <div
-            className="mt-1 font-semibold text-fg tabular-nums"
-            style={{
-              fontSize: 'clamp(2rem, 9vw, 3rem)',
-              lineHeight: 1.05,
-              letterSpacing: '-0.02em',
-            }}
+    <Card>
+      <Stat
+        label="Pengeluaran bulan ini"
+        value={current}
+        size="l"
+        delta={delta}
+        note={catatan}
+      />
+
+      <div ref={wrapRef} className="relative mt-4 h-[220px] w-full">
+        {lebar > 0 ? (
+          <svg
+            width={lebar}
+            height={TINGGI}
+            viewBox={`0 0 ${lebar} ${TINGGI}`}
+            className="block touch-pan-y"
+            aria-hidden="true"
+            onPointerMove={geser}
+            onPointerLeave={() => setHariAktif(null)}
           >
-            <AnimatedNumber value={displayValue} durationMs={250} />
-          </div>
-          <div
-            className={`mt-2 inline-flex items-center gap-1.5 text-[13px] ${deltaColorClass}`}
-          >
-            {hasPrevious && delta !== 0 && (
-              <DeltaIcon className="w-3.5 h-3.5" aria-hidden />
-            )}
-            <span>{deltaLabel}</span>
-            {deltaPctLabel && (
-              <span className="text-fg-muted tabular-nums">({deltaPctLabel})</span>
-            )}
-          </div>
-          <div className="mt-0.5 text-[12px] text-fg-muted">
-            s.d. {monthFmt.format(labelDate)}
-            {hasPrevious && `, dibanding ${compareRange}`}
-          </div>
-        </div>
+            <g strokeWidth="1" stroke="var(--grid)">
+              {[0, 1, 2, 3].map((k) => {
+                const yy = BAWAH - (k / 3) * (BAWAH - ATAS);
+                return <line key={k} x1="0" x2={lebar} y1={yy} y2={yy} />;
+              })}
+            </g>
+
+            <g fill="var(--fg-muted)" fontSize="12">
+              {[1, 2, 3].map((k) => {
+                const yy = BAWAH - (k / 3) * (BAWAH - ATAS);
+                return (
+                  <text key={k} x="0" y={yy - 6}>
+                    {formatRupiahRingkas((k / 3) * atas)}
+                  </text>
+                );
+              })}
+              {TIK.filter((d) => d <= jumlahHari).map((d) => (
+                <text key={d} x={x(d)} y="214" textAnchor="middle">
+                  {d}
+                </text>
+              ))}
+            </g>
+
+            {titikLalu.length > 1 ? (
+              <path
+                d={jalurHalus(titikLalu)}
+                fill="none"
+                stroke="var(--fg-subtle)"
+                strokeWidth="2"
+                strokeDasharray="4 4"
+                className="k-chart-lama"
+              />
+            ) : null}
+
+            {area ? (
+              <path
+                d={area}
+                fill="var(--brand)"
+                fillOpacity="0.12"
+                className="k-chart-masuk"
+              />
+            ) : null}
+
+            {titikIni.length > 1 ? (
+              <path
+                d={jalurHalus(titikIni)}
+                fill="none"
+                stroke="var(--brand)"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                pathLength="1"
+                className="k-chart-draw"
+              />
+            ) : null}
+
+            {hariAktif != null ? (
+              <>
+                <line
+                  x1={x(hariAktif)}
+                  x2={x(hariAktif)}
+                  y1={ATAS}
+                  y2={BAWAH}
+                  stroke="var(--line-strong)"
+                  strokeWidth="1"
+                />
+                <circle
+                  cx={x(hariAktif)}
+                  cy={y(nilaiTitikAktif)}
+                  r="5"
+                  fill="var(--brand)"
+                  stroke="var(--surface)"
+                  strokeWidth="2"
+                />
+              </>
+            ) : null}
+
+            {/* Titik hari ini muncul sekali, tanpa denyut. */}
+            <circle
+              className={hariAktif != null ? 'opacity-0' : 'k-dot-in'}
+              cx={x(hariIni)}
+              cy={y(pace.points[hariIni - 1]?.current ?? 0)}
+              r="5"
+              fill="var(--brand)"
+              stroke="var(--surface)"
+              strokeWidth="2"
+            />
+          </svg>
+        ) : null}
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-4 mb-3 text-[12px] text-fg-muted">
+      <p className="sr-only">
+        Pengeluaran kumulatif s.d. {formatTanggalPendek(tanggalTampil)}{' '}
+        {formatRupiah(current)}
+        {adaBulanLalu
+          ? `. Pada ${rentangLalu} ${formatRupiah(previous)}. Total ${bulanLalu} ${formatRupiah(pace.prevMonthTotal)}.`
+          : '.'}
+      </p>
+
+      <div className="mt-3 flex items-center gap-4 text-caption text-fg-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="block w-4 h-[2px] rounded-full bg-brand"
-          />
+          <span aria-hidden className="h-0.5 w-4 rounded-full bg-brand" />
           Bulan ini
         </span>
-        {hasPrevious && (
+        {adaBulanLalu ? (
           <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className="block w-4 h-0 border-t-[2px] border-dashed border-fg-subtle"
-            />
+            <span aria-hidden className="w-4 border-t-2 border-dashed border-fg-subtle" />
             Bulan lalu
           </span>
-        )}
+        ) : null}
       </div>
-
-      <div className="relative h-[220px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart
-            data={chartData}
-            margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
-            onMouseMove={pickDayFromTooltip}
-            onMouseLeave={() => setHoveredDay(null)}
-            onTouchMove={pickDayFromTooltip}
-            onTouchEnd={() => setHoveredDay(null)}
-          >
-            <defs>
-              <linearGradient id="paceFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.18} />
-                <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-
-            <CartesianGrid
-              stroke="var(--grid)"
-              strokeDasharray="0"
-              vertical={false}
-            />
-
-            <XAxis
-              dataKey="day"
-              type="number"
-              domain={[1, 'dataMax']}
-              ticks={[1, 8, 15, 22, 29]}
-              stroke="transparent"
-              tick={{ fill: 'var(--fg-muted)', fontSize: 12 }}
-              tickLine={false}
-              axisLine={false}
-              interval={0}
-              padding={{ left: 8 }}
-            />
-            <YAxis
-              orientation="right"
-              stroke="transparent"
-              tick={{ fill: 'var(--fg-muted)', fontSize: 12 }}
-              tickLine={false}
-              axisLine={false}
-              width={42}
-              tickFormatter={(v: number) => `${formatCompact.format(v)}`}
-            />
-
-            {/* Tooltip cuma buat crosshair vertikal (cursor). Konten
-                dimatiin (null) karena update header udah cukup sebagai
-                feedback scrub. */}
-            <Tooltip
-              content={() => null}
-              cursor={{
-                stroke: 'var(--line-strong)',
-                strokeWidth: 1,
-              }}
-              isAnimationActive={false}
-            />
-
-            <Area
-              type="monotone"
-              dataKey="current"
-              stroke="transparent"
-              fill="url(#paceFill)"
-              fillOpacity={1}
-              isAnimationActive={!reducedMotion}
-              animationDuration={800}
-              connectNulls={false}
-            />
-            <Line
-              type="monotone"
-              dataKey="current"
-              stroke="var(--brand)"
-              strokeWidth={2}
-              strokeLinecap="round"
-              dot={renderTodayDot}
-              activeDot={{
-                r: 5,
-                fill: 'var(--brand)',
-                stroke: 'var(--surface)',
-                strokeWidth: 2,
-              }}
-              isAnimationActive={!reducedMotion}
-              animationDuration={800}
-              connectNulls={false}
-            />
-            {hasPrevious && (
-              <Line
-                type="monotone"
-                dataKey="previous"
-                stroke="var(--fg-subtle)"
-                strokeWidth={2}
-                strokeDasharray="4 4"
-                dot={false}
-                activeDot={false}
-                isAnimationActive={!reducedMotion}
-                animationDuration={800}
-                connectNulls={false}
-              />
-            )}
-          </ComposedChart>
-        </ResponsiveContainer>
-      </div>
-
-      <span className="sr-only">{srSummary}</span>
     </Card>
   );
 }

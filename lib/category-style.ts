@@ -47,6 +47,23 @@ export function toneClass(tone: CategoryTone): string {
   return TONE_CLASS[tone];
 }
 
+// Kelas bar solid per nada, buat bar per kategori.
+const TONE_BAR: Record<CategoryTone, string> = {
+  1: 'bg-cat-1',
+  2: 'bg-cat-2',
+  3: 'bg-cat-3',
+  4: 'bg-cat-4',
+  5: 'bg-cat-5',
+  6: 'bg-cat-6',
+  7: 'bg-cat-7',
+  income: 'bg-income',
+  neutral: 'bg-fg-muted',
+};
+
+export function toneBarClass(tone: CategoryTone): string {
+  return TONE_BAR[tone];
+}
+
 const INCOME_GREEN: CategoryStyle = {
   emoji: '💼',
   tone: 'income',
