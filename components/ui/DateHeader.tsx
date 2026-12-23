@@ -27,7 +27,12 @@ export type DateHeaderProps = {
 
 // Header grup tanggal di daftar transaksi. Menempel di atas saat discroll,
 // garis bawahnya cuma muncul waktu nempel.
-export function DateHeader({ label, total, stuck: stuckProp, className }: DateHeaderProps) {
+export function DateHeader({
+  label,
+  total,
+  stuck: stuckProp,
+  className,
+}: DateHeaderProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [detected, setDetected] = useState(false);
 
@@ -61,10 +66,10 @@ export function DateHeader({ label, total, stuck: stuckProp, className }: DateHe
       role="heading"
       aria-level={3}
       className={cn(
-        'sticky top-(--header-h) lg:top-0 z-[var(--z-sticky)] flex h-(--control-s) items-center justify-between gap-3 px-3',
-        'bg-canvas border-b border-transparent',
+        'sticky top-(--header-h) md:top-0 z-[var(--z-sticky)] flex h-(--control-s) items-center justify-between gap-3 px-3',
+        'bg-canvas border-b',
         'transition-colors duration-(--dur-fast)',
-        stuck && 'border-line',
+        stuck ? 'border-line' : 'border-transparent',
         className,
       )}
     >

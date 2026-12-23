@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { animate, motion, useMotionValue } from 'motion/react';
 import { cn } from '@/lib/cn';
 import { formatRupiah } from '@/lib/format';
@@ -19,6 +19,9 @@ export type TransactionRowTx = {
   meta?: string;
 };
 
+/** daftar: canvas di HP, surface di desktop karena barisnya di dalam kartu. */
+type RowSurface = 'canvas' | 'surface' | 'surface-raised' | 'daftar';
+
 export type TransactionRowProps = {
   tx: TransactionRowTx;
   /** Dipanggil setelah baris tergeser keluar. */
@@ -28,13 +31,14 @@ export type TransactionRowProps = {
   isNew?: boolean;
   swipe?: boolean;
   /** Latar baris mengikuti permukaan tempatnya diletakkan. */
-  surface?: 'canvas' | 'surface' | 'surface-raised';
+  surface?: RowSurface;
 };
 
-const ROW_BG: Record<'canvas' | 'surface' | 'surface-raised', string> = {
-  canvas: 'var(--canvas)',
-  surface: 'var(--surface)',
-  'surface-raised': 'var(--surface-raised)',
+const ROW_BG: Record<RowSurface, string> = {
+  canvas: '[--row-bg:var(--canvas)]',
+  surface: '[--row-bg:var(--surface)]',
+  'surface-raised': '[--row-bg:var(--surface-raised)]',
+  daftar: '[--row-bg:var(--canvas)] lg:[--row-bg:var(--surface)]',
 };
 
 // Ambil angka dari token CSS, biar batas geser sama dengan desain.
@@ -177,8 +181,7 @@ export function TransactionRow({
       transition={smooth}
       initial={isNew ? { y: -12, opacity: 0 } : false}
       animate={{ y: 0, opacity: 1 }}
-      className="relative overflow-hidden rounded-control"
-      style={{ '--row-bg': ROW_BG[surface] } as CSSProperties}
+      className={cn('relative overflow-hidden rounded-control', ROW_BG[surface])}
     >
       {canSwipe ? (
         <div
@@ -200,13 +203,6 @@ export function TransactionRow({
           />
           <span>{armed ? 'Lepas untuk hapus' : 'Hapus'}</span>
         </div>
-      ) : null}
-
-      {isNew ? (
-        <span
-          aria-hidden
-          className="k-hint pointer-events-none absolute inset-0 rounded-control bg-brand-soft"
-        />
       ) : null}
 
       <motion.div
@@ -281,6 +277,14 @@ export function TransactionRow({
           </button>
         ) : null}
       </motion.div>
+
+      {/* Di atas baris, soalnya latar baris gak tembus. */}
+      {isNew ? (
+        <span
+          aria-hidden
+          className="k-hint pointer-events-none absolute inset-0 rounded-control bg-brand-soft"
+        />
+      ) : null}
     </motion.div>
   );
 }

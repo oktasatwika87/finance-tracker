@@ -23,6 +23,8 @@ type OpenEditOptions = {
 };
 
 type TransactionSheetValue = {
+  /** Daftar kategori, dipakai juga buat chip filter di halaman Transaksi. */
+  categories: SheetCategory[];
   /** Buka sheet transaksi kosong. */
   openAdd: () => void;
   /** Buka sheet buat ubah satu transaksi. */
@@ -157,13 +159,14 @@ export function TransactionSheetProvider({
 
   const value = useMemo(
     () => ({
+      categories,
       openAdd,
       openEdit,
       addButtonRef,
       lastSavedId,
       setLastSavedId,
     }),
-    [openAdd, openEdit, lastSavedId],
+    [categories, openAdd, openEdit, lastSavedId],
   );
 
   return (

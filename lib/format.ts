@@ -52,6 +52,18 @@ export function formatTanggalPendek(iso: string): string {
   return HARI_BULAN.format(new Date(`${iso}T00:00:00Z`));
 }
 
+// Tanggal plus tahun buat akhir rentang: "17 Okt 2026".
+const HARI_BULAN_TAHUN = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+export function formatTanggalPendekTahun(iso: string): string {
+  return HARI_BULAN_TAHUN.format(new Date(`${iso}T00:00:00Z`));
+}
+
 // Cuma nama bulan: "Sep".
 const BULAN = new Intl.DateTimeFormat('id-ID', {
   month: 'short',
@@ -83,6 +95,56 @@ const TANGGAL_PANJANG = new Intl.DateTimeFormat('id-ID', {
 
 export function formatTanggalPanjang(iso: string): string {
   return TANGGAL_PANJANG.format(new Date(`${iso}T00:00:00Z`));
+}
+
+// Rentang tanggal buat header dan ringkasan, mis. "1-17 Okt" dan
+// "1-17 Okt 2026". Pemisah pakai en dash, sama seperti desain.
+export function formatRentang(start: string, end: string): string {
+  if (start === end) return formatTanggalPendek(end);
+  const s = new Date(`${start}T00:00:00Z`);
+  const e = new Date(`${end}T00:00:00Z`);
+  if (bulanSama(s, e)) {
+    return `${s.getUTCDate()}–${formatTanggalPendek(end)}`;
+  }
+  return `${formatTanggalPendek(start)}–${formatTanggalPendek(end)}`;
+}
+
+export function formatRentangTahun(start: string, end: string): string {
+  if (start === end) return formatTanggalPendekTahun(end);
+  const s = new Date(`${start}T00:00:00Z`);
+  const e = new Date(`${end}T00:00:00Z`);
+  if (bulanSama(s, e)) {
+    return `${s.getUTCDate()}–${formatTanggalPendek(end)} ${e.getUTCFullYear()}`;
+  }
+  return `${formatTanggalPendek(start)}–${formatTanggalPendekTahun(end)}`;
+}
+
+function bulanSama(a: Date, b: Date): boolean {
+  return (
+    a.getUTCFullYear() === b.getUTCFullYear() &&
+    a.getUTCMonth() === b.getUTCMonth()
+  );
+}
+
+// Bulan dan tahun, mis. "Okt 2026" dan "Oktober 2026".
+export function formatBulanTahun(bulan: string): string {
+  return `${formatBulan(`${bulan}-01`)} ${bulan.slice(0, 4)}`;
+}
+
+export function formatBulanTahunPanjang(bulan: string): string {
+  return `${formatBulanPanjang(`${bulan}-01`)} ${bulan.slice(0, 4)}`;
+}
+
+// Jam transaksi, mis. "19.10". Dipakai di server saja, biar render client
+// pertama sama persis dengan server. Zona waktu dikirim pemanggil.
+export function formatJam(iso: string, zona: string): string {
+  const fmt = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: zona,
+  });
+  return fmt.format(new Date(iso));
 }
 
 // Angka ringkas buat label sumbu chart: 4.500.000 jadi "4,5 jt".

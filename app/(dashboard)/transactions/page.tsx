@@ -1,48 +1,107 @@
 import { createClient } from '@/lib/supabase/server';
-import { TransactionsView } from '@/components/transactions/TransactionsView';
-import { getToday } from '@/lib/date';
+import { getToday, getTimezone } from '@/lib/date';
+import { formatJam } from '@/lib/format';
+import { parseRentang } from '@/lib/transaction-range';
+import { TransaksiKonteks } from '@/components/transactions/TransaksiKonteks';
+import {
+  TransaksiDaftar,
+  TransaksiJudul,
+  TransaksiRingkasan,
+} from '@/components/transactions/TransaksiHalaman';
+import { TransaksiFilterPanel, TransaksiFilterSheet } from '@/components/transactions/TransaksiFilter';
+import type { TransaksiBaris } from '@/components/transactions/TransaksiKonteks';
 
-// Server component: query langsung ke Supabase (gak lewat API sendiri)
-// untuk ambil transaksi user + daftar kategori. RLS otomatis filter
-// ke data milik user yang sedang login. Kategori mencakup global
-// (user_id IS NULL) + milik sendiri.
-export default async function TransactionsPage() {
+// Server component: rentang waktu dari searchParams, lalu transaksi di
+// rentang itu diambil langsung dari Supabase (RLS otomatis filter ke data
+// milik user yang sedang login). Kategori sudah ada di provider layout,
+// jadi gak perlu query dua kali.
+export default async function TransactionsPage({
+  searchParams,
+}: PageProps<'/transactions'>) {
+  const params = await searchParams;
   const supabase = await createClient();
 
-  const [transactionsResult, categoriesResult] = await Promise.all([
-    supabase
-      .from('transactions')
-      .select('id, user_id, amount, type, category_id, note, date, created_at, categories(name)')
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false }),
-    supabase
-      .from('categories')
-      .select('id, name, type')
-      .order('name', { ascending: true }),
-  ]);
+  const today = getToday();
+  const zona = getTimezone();
+  const rentang = parseRentang(
+    {
+      month: typeof params.month === 'string' ? params.month : undefined,
+      from: typeof params.from === 'string' ? params.from : undefined,
+      to: typeof params.to === 'string' ? params.to : undefined,
+    },
+    today,
+  );
+
+  const kolom =
+    'id, user_id, amount, type, category_id, note, date, created_at, categories(name)';
+
+  const result = await supabase
+    .from('transactions')
+    .select(kolom)
+    .gte('date', rentang.start)
+    .lte('date', rentang.batas)
+    .order('date', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (result.error) {
+    console.error('Gagal memuat transaksi', result.error);
+    return (
+      <div className="px-4 py-4 md:px-8 md:pt-8 md:pb-12">
+        <p role="alert" className="text-body text-expense">
+          Gagal memuat data. Coba muat ulang halaman.
+        </p>
+      </div>
+    );
+  }
+
+  const baris = (result.data ?? []) as Omit<TransaksiBaris, 'jam'>[];
+
+  // Jam transaksi diformat di server, biar render client pertama sama
+  // persis dengan server.
+  const transaksi: TransaksiBaris[] = baris.map((b) => ({
+    ...b,
+    jam: formatJam(b.created_at, zona),
+  }));
+
+  // Ringkasan rentang ini, cuma transaksi yang sudah lewat (date <= today).
+  let pemasukan = 0;
+  let pengeluaran = 0;
+  for (const b of transaksi) {
+    if (b.date > today) continue;
+    if (b.type === 'income') pemasukan += b.amount;
+    else pengeluaran += b.amount;
+  }
 
   return (
-    <div className="px-4 md:px-6 py-5 md:py-6 max-w-[1100px] mx-auto">
-      <h1 className="mt-0 mb-5 text-[22px] font-semibold tracking-tight">
-        Transaksi
-      </h1>
+    <TransaksiKonteks
+      transaksi={transaksi}
+      today={today}
+      rentang={rentang}
+      ringkasan={{ pemasukan, pengeluaran }}
+    >
+      <div className="px-4 py-4 md:px-8 md:pt-8 md:pb-12">
+        <TransaksiJudul />
 
-      {transactionsResult.error && (
-        <p className="text-expense text-sm" role="alert">
-          Gagal memuat transaksi: {transactionsResult.error.message}
-        </p>
-      )}
-      {categoriesResult.error && (
-        <p className="text-expense text-sm" role="alert">
-          Gagal memuat kategori: {categoriesResult.error.message}
-        </p>
-      )}
+        {/* Satu grid, urutan DOM sama di HP dan desktop. */}
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {/* Kolom kanan: ringkasan sama panel filter. Di HP panel
+              filter disembunyikan, filternya lewat sheet. Tanpa self-start
+              tingginya ketarik sebaris grid, jadi gak bisa nempel. */}
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:sticky lg:top-8 lg:self-start">
+            <TransaksiRingkasan />
+            <div className="hidden lg:block">
+              <TransaksiFilterPanel />
+            </div>
+          </div>
 
-      <TransactionsView
-        initialTransactions={transactionsResult.data ?? []}
-        categories={categoriesResult.data ?? []}
-        today={getToday()}
-      />
-    </div>
+          <div className="min-w-0 lg:col-span-8 lg:col-start-1 lg:row-start-1">
+            <TransaksiDaftar />
+          </div>
+        </div>
+
+        {/* Filter HP lewat sheet. Di desktop panelnya ada di kolom kanan. */}
+        <TransaksiFilterSheet />
+      </div>
+    </TransaksiKonteks>
   );
 }

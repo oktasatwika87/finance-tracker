@@ -284,6 +284,7 @@
    ========================================================================= */
 @layer components {
   @keyframes k-in-up { from { opacity: 0; transform: translateY(var(--shift-md)); } }
+  @keyframes k-in-up-sm { from { opacity: 0; transform: translateY(var(--shift-sm)); } }
   @keyframes k-in-down { from { opacity: 0; transform: translateY(calc(-1 * var(--shift-sm))); } }
   @keyframes k-in-left { from { opacity: 0; transform: translateX(calc(-1 * var(--shift-lg))); } }
   @keyframes k-in-right { from { opacity: 0; transform: translateX(var(--shift-lg)); } }
@@ -369,6 +370,42 @@
   .k-chart-draw { stroke-dasharray: 1; }
   .k-dot-in { transform-box: fill-box; transform-origin: center; }
 
+  /* ---------- Transaksi ---------- */
+  /* Intro halaman Transaksi di HP: judul 0ms, ringkasan 60ms, cari 120ms,
+     jenis 180ms, grup tanggal 240ms. Semuanya geser naik 16px. */
+  .k-trx-judul { animation: k-in-up var(--dur-enter) var(--ease-out) both; animation-delay: 0ms; }
+  .k-trx-ringkas { animation: k-in-up var(--dur-enter) var(--ease-out) both; animation-delay: 60ms; }
+  .k-trx-cari { animation: k-in-up var(--dur-enter) var(--ease-out) both; animation-delay: 120ms; }
+  .k-trx-jenis { animation: k-in-up var(--dur-enter) var(--ease-out) both; animation-delay: 180ms; }
+  /* Grup tanggal dan barisnya cuma geser 12px, baris jeda 40ms satu-satu. */
+  .k-trx-grup { animation: k-in-up-sm var(--dur-enter) var(--ease-out) both; animation-delay: 240ms; }
+  .k-trx-baris {
+    animation: k-in-up-sm var(--dur-enter) var(--ease-out) both;
+    animation-delay: calc(280ms + var(--i, 0) * var(--stagger-item));
+  }
+  /* Chip filter aktif masuk dari kiri, berurutan. */
+  .k-trx-chip {
+    animation: k-in-left var(--dur-enter) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger-card));
+  }
+  /* Dari tab lain: seluruh isi masuk 24px dari arah tab, 400ms, tanpa
+     jeda per baris. */
+  .k-trx-masuk-kiri { animation: k-in-left var(--dur-smooth) var(--ease-out) both; }
+  .k-trx-masuk-kanan { animation: k-in-right var(--dur-smooth) var(--ease-out) both; }
+  /* Di desktop daftar masuk sebagai satu kesatuan, kolom kanan menyusul
+     60ms kemudian. */
+  @media (min-width: 1024px) {
+    .k-trx-daftar { animation: k-in-up var(--dur-enter) var(--ease-out) both; animation-delay: 60ms; }
+    .k-trx-ringkas { animation-delay: 120ms; }
+    .k-trx-filter { animation: k-in-up var(--dur-enter) var(--ease-out) both; animation-delay: 180ms; }
+    .k-trx-cari,
+    .k-trx-jenis,
+    .k-trx-grup,
+    .k-trx-baris {
+      animation: none;
+    }
+  }
+
   /* ---------- Dashboard ---------- */
   /* Kartu dashboard ditahan dulu, muncul pas pertama kali kelihatan.
      Tanpa JavaScript kartu tetap tampil. */
@@ -394,7 +431,25 @@
   /* Pindah tab: isi digeser pembungkus halaman, jadi kartu dalam gak
      ikut masuk satu-satu. */
   [data-arah="kiri"] .k-enter,
-  [data-arah="kanan"] .k-enter {
+  [data-arah="kanan"] .k-enter,
+  [data-arah="kiri"] .k-trx-judul,
+  [data-arah="kanan"] .k-trx-judul,
+  [data-arah="kiri"] .k-trx-ringkas,
+  [data-arah="kanan"] .k-trx-ringkas,
+  [data-arah="kiri"] .k-trx-cari,
+  [data-arah="kanan"] .k-trx-cari,
+  [data-arah="kiri"] .k-trx-jenis,
+  [data-arah="kanan"] .k-trx-jenis,
+  [data-arah="kiri"] .k-trx-grup,
+  [data-arah="kanan"] .k-trx-grup,
+  [data-arah="kiri"] .k-trx-daftar,
+  [data-arah="kanan"] .k-trx-daftar,
+  [data-arah="kiri"] .k-trx-filter,
+  [data-arah="kanan"] .k-trx-filter,
+  [data-arah="kiri"] .k-trx-chip,
+  [data-arah="kanan"] .k-trx-chip,
+  [data-arah="kiri"] .k-trx-baris,
+  [data-arah="kanan"] .k-trx-baris {
     animation: none;
   }
 
@@ -629,6 +684,17 @@
   .k-enter-down,
   .k-muncul,
   .acc-enter,
+  .k-trx-judul,
+  .k-trx-ringkas,
+  .k-trx-cari,
+  .k-trx-jenis,
+  .k-trx-grup,
+  .k-trx-daftar,
+  .k-trx-filter,
+  .k-trx-chip,
+  .k-trx-masuk-kiri,
+  .k-trx-masuk-kanan,
+  .k-trx-baris,
   .k-mask__in,
   .k-reveal__line,
   .k-stage__line.is-in {

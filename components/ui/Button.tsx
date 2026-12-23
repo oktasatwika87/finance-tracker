@@ -21,10 +21,10 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 // punya hover, biar tidak nempel di HP setelah disentuh.
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    'bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-pressed',
+    'border-transparent bg-brand text-on-brand hover:bg-brand-hover active:bg-brand-pressed',
   secondary:
     'bg-surface-raised border-line-strong text-fg hover:bg-surface-high',
-  ghost: 'bg-transparent text-fg hover:bg-surface-raised',
+  ghost: 'border-transparent bg-transparent text-fg hover:bg-surface-raised',
   destructive:
     'bg-surface-raised border-line-strong text-expense hover:bg-surface-high',
 };
@@ -62,7 +62,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       aria-busy={loading || undefined}
       className={cn(
         'relative inline-flex items-center justify-center rounded-control',
-        'border border-transparent whitespace-nowrap select-none cursor-pointer',
+        'border whitespace-nowrap select-none cursor-pointer',
         '[-webkit-tap-highlight-color:transparent]',
         'transition-[scale_var(--spring-snappy-dur)_var(--spring-snappy),background-color_var(--dur-instant)_linear,border-color_var(--dur-instant)_linear,color_var(--dur-instant)_linear]',
         'active:scale-(--press-scale)',

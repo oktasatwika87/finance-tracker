@@ -47,8 +47,24 @@ export function TransisiHalaman({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   // Dashboard punya intro sendiri: kartu masuk satu-satu. Kalau pembungkus
-  // juga bergerak, geraknya dobel. Halaman lain tetap pakai k-enter.
+  // juga bergerak, geraknya dobel. Transaksi juga punya intro sendiri.
   const diDashboard = pathname === '/dashboard';
+  const diTransaksi = pathname.startsWith('/transactions');
+
+  // Dari tab lain, isi Transaksi masuk dari arah tab tanpa jeda per baris.
+  if (diTransaksi) {
+    const kelas =
+      arah === 'kanan'
+        ? 'k-trx-masuk-kanan'
+        : arah === 'kiri'
+          ? 'k-trx-masuk-kiri'
+          : '';
+    return (
+      <div className={kelas} data-arah={arah}>
+        {children}
+      </div>
+    );
+  }
 
   const kelas =
     arah === 'kanan'
