@@ -50,7 +50,9 @@ export async function proxy(request: NextRequest) {
     return redirectTo('/login')
   }
 
-  if (user && isAuthPath) {
+  // Kiriman form Masuk (POST) dilewatkan. Kalau ikut dialihkan, balasannya
+  // bukan yang ditunggu React dan halamannya jadi error.
+  if (user && isAuthPath && request.method === 'GET') {
     return redirectTo('/dashboard')
   }
 
