@@ -5,6 +5,13 @@ import type { Insight } from '@/types';
 /** Maksimal analisis baru per hari. */
 export const DAILY_INSIGHT_CAP = 3;
 
+// Batas analisis baru per hari buat semua user, biar kuota Gemini gak habis.
+// Env yang kosong atau ngaco dianggap 60.
+function batasGlobal(): number {
+  const nilai = Number(process.env.AI_GLOBAL_DAILY_CAP);
+  return Number.isInteger(nilai) && nilai > 0 ? nilai : 60;
+}
+
 export type InsightQuota = { used: number; limit: number; remaining: number };
 
 // Jumlah insight user yang dibuat hari ini (di APP_TIMEZONE).
@@ -33,17 +40,34 @@ export async function getInsightQuota(userId: string): Promise<InsightQuota> {
   };
 }
 
+// Kalau hitungannya gagal, user jangan ikut diblokir. Batas per user tetap jalan.
+async function jatahGlobalHabis(): Promise<boolean> {
+  const supabase = await createClient();
+  const { startIso, endIso } = getTodayRangeInTz();
+  const { data, error } = await supabase.rpc('count_insights_between', {
+    start_ts: startIso,
+    end_ts: endIso,
+  });
+
+  if (error) {
+    console.error('Gagal hitung analisis semua user', error);
+    return false;
+  }
+  return Number(data) >= batasGlobal();
+}
+
 export type CheckInsightRateLimitResult =
   | { allowed: true }
   | { allowed: false; cached: true; insight: Insight }
-  | { allowed: false; cached: false; reason: 'daily_cap' };
+  | { allowed: false; cached: false; reason: 'daily_cap' | 'global_cap' };
 
-// Rate limit dua lapis buat endpoint generate insight:
+// Rate limit tiga lapis buat endpoint generate insight:
 // 1. Cooldown 24 jam: kalau insight terakhir < 24 jam lalu DAN gak ada
 //    transaksi baru sejak insight itu, return cached (pakai insight lama).
 //    Kalau 24 jam udah lewat ATAU ada transaksi baru, izinin regenerate.
 // 2. Daily cap 3: berapa pun kondisi cooldown, kalau hari ini (di APP_TIMEZONE)
 //    user udah punya >= 3 insight, tolak.
+// 3. Batas semua user per hari, lihat batasGlobal().
 //
 // Dicek semua di server, gak percaya flag apapun dari client.
 export async function checkInsightRateLimit(
@@ -97,6 +121,11 @@ export async function checkInsightRateLimit(
   // 2. Daily cap.
   if ((await countInsightsToday(userId)) >= DAILY_INSIGHT_CAP) {
     return { allowed: false, cached: false, reason: 'daily_cap' };
+  }
+
+  // 3. Batas semua user.
+  if (await jatahGlobalHabis()) {
+    return { allowed: false, cached: false, reason: 'global_cap' };
   }
 
   return { allowed: true };

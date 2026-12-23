@@ -36,6 +36,8 @@ type Balasan = Partial<Insight> & {
   quota?: InsightQuota | null;
   currentTxCount?: number;
   activeDays?: boolean[];
+  error?: string;
+  reason?: string;
 };
 
 type Keadaan = {
@@ -45,6 +47,8 @@ type Keadaan = {
   quota: InsightQuota;
   activeDays: boolean[];
   txCount: number;
+  /** Terisi kalau yang habis jatah semua pengguna. */
+  pesanRamai?: string;
 };
 
 const KABAR: Partial<Record<AnalysisState, string>> = {
@@ -142,7 +146,13 @@ export function AnalisisHalaman(props: Props) {
         if (res.status === 200 && isi.cached) {
           return { ...gantiInsight(baru, isi as Insight), state: 'cached' };
         }
-        if (res.status === 429) return { ...baru, state: 'limit' };
+        if (res.status === 429) {
+          return {
+            ...baru,
+            state: 'limit',
+            pesanRamai: isi.reason === 'global_cap' ? isi.error : undefined,
+          };
+        }
         if (res.status === 400 && isi.currentTxCount != null) {
           return {
             ...baru,
@@ -199,12 +209,14 @@ export function AnalisisHalaman(props: Props) {
               count={data.txCount}
               min={minTx}
               limit={data.quota.limit}
+              pesanRamai={data.pesanRamai}
               activeDays={data.activeDays}
               onAnalyze={analisis}
               onRetry={analisis}
             />
             <p role="status" className="sr-only">
-              {KABAR[data.state] ?? ''}
+              {(data.state === 'limit' && data.pesanRamai) ||
+                (KABAR[data.state] ?? '')}
             </p>
           </div>
 

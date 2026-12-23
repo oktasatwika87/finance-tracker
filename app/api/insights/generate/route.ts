@@ -67,8 +67,11 @@ export async function POST() {
     }
     return NextResponse.json(
       {
-        error: 'Batas harian tercapai (maksimal 3 insight per hari). Coba lagi besok.',
-        reason: 'daily_cap',
+        error:
+          rateResult.reason === 'global_cap'
+            ? 'Analisis lagi ramai hari ini. Coba lagi besok.'
+            : 'Batas harian tercapai (maksimal 3 insight per hari). Coba lagi besok.',
+        reason: rateResult.reason,
         quota: await ambilJatah(user.id),
       },
       { status: 429 }

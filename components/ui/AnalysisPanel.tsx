@@ -29,6 +29,8 @@ export type AnalysisPanelProps = {
   count?: number;
   min?: number;
   limit?: number;
+  /** Diisi kalau yang habis jatah semua pengguna, bukan jatah user ini. */
+  pesanRamai?: string;
   /** 30 boolean: hari yang punya transaksi, dari lama ke baru. */
   activeDays?: boolean[];
   onAnalyze?: () => void;
@@ -226,6 +228,7 @@ export function AnalysisPanel({
   count = 0,
   min = 8,
   limit = 3,
+  pesanRamai,
   activeDays,
   onAnalyze,
   onRetry,
@@ -239,7 +242,7 @@ export function AnalysisPanel({
       </span>
     );
   }
-  if (state === 'limit') {
+  if (state === 'limit' && !pesanRamai) {
     meta = (
       <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line-strong px-2.5 text-label text-fg-muted tabular-nums">
         {limit}/{limit} hari ini
@@ -291,16 +294,22 @@ export function AnalysisPanel({
           <Illustration name="jampasir" size={72} />
           <div className="grid min-w-0 flex-1 gap-1">
             <b className="text-body-strong text-fg">
-              Sudah {limit} kali hari ini
+              {pesanRamai ?? `Sudah ${limit} kali hari ini`}
             </b>
             <span>
-              Analisis berikutnya bisa dibuat besok. Hasil terakhir tetap ada di
-              bawah.
+              {pesanRamai
+                ? 'Jatahmu tidak berkurang.'
+                : 'Analisis berikutnya bisa dibuat besok.'}
+              {text ? ' Hasil terakhir tetap ada di bawah.' : ''}
             </span>
           </div>
         </div>
-        <p className="max-w-[68ch] text-body text-fg">{text}</p>
-        <p className="text-caption text-fg-muted">{KAPTION}</p>
+        {text ? (
+          <>
+            <p className="max-w-[68ch] text-body text-fg">{text}</p>
+            <p className="text-caption text-fg-muted">{KAPTION}</p>
+          </>
+        ) : null}
       </>
     );
   } else if (state === 'insufficient') {
