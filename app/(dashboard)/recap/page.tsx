@@ -1,21 +1,42 @@
-import { EmptyState } from '@/components/ui/EmptyState';
+import { createClient } from '@/lib/supabase/server';
+import { bulanDariTanggal } from '@/lib/transaction-range';
+import { getToday } from '@/lib/date';
+import { bulanRekapValid } from '@/lib/recap';
+import { ambilRekap } from '@/lib/recap-data';
+import { RekapHalaman } from '@/components/recap/RekapHalaman';
 
-export const metadata = {
-  title: 'Rekap',
-};
+export const metadata = { title: 'Rekap' };
 
-// Halaman sementara. Isi rekap bulanan dikerjakan di tahap berikutnya.
-export default function RecapPage() {
-  return (
-    <div className="px-4 md:px-6 py-5 md:py-6 max-w-[800px] mx-auto">
-      <h1 className="mt-0 mb-5 text-[22px] font-semibold tracking-tight">
-        Rekap
-      </h1>
+async function ambilData(month: string, today: string) {
+  try {
+    return await ambilRekap(await createClient(), month, today);
+  } catch (err) {
+    console.error('Gagal memuat halaman rekap', err);
+    return null;
+  }
+}
 
-      <EmptyState
-        illustration="target"
-        title="Rekap bulanan sedang disiapkan"
-      />
-    </div>
-  );
+// Render awal di server. Sesudahnya ganti bulan lewat /api/recap, tapi
+// alamatnya tetap memuat ?month= biar bisa dimuat ulang atau dibagikan.
+export default async function RecapPage({ searchParams }: PageProps<'/recap'>) {
+  const { month } = await searchParams;
+  const today = getToday();
+  const bulan =
+    typeof month === 'string' && bulanRekapValid(month, today)
+      ? month
+      : bulanDariTanggal(today);
+
+  const rekap = await ambilData(bulan, today);
+
+  if (!rekap) {
+    return (
+      <div className="px-4 py-4 md:px-8 md:pt-8 md:pb-12">
+        <p role="alert" className="text-body text-expense">
+          Gagal memuat data. Coba muat ulang halaman.
+        </p>
+      </div>
+    );
+  }
+
+  return <RekapHalaman awal={rekap} today={today} />;
 }

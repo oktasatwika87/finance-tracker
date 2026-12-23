@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { IconButton } from '@/components/ui/IconButton';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { TextInput } from '@/components/ui/TextInput';
+import { TombolBulan } from '@/components/ui/TombolBulan';
 import { TransactionRow } from '@/components/ui/TransactionRow';
 import { cn } from '@/lib/cn';
 import { exit as keluar, smooth } from '@/lib/motion';
@@ -56,32 +57,6 @@ function useTunjukHalus(): boolean {
     subscribeTetikus,
     () => window.matchMedia(QUERY_TETIKUS).matches,
     () => false,
-  );
-}
-
-// Tombol pindah bulan: kecil di HP, versi berbingkai di desktop. Yang
-// disembunyikan pembungkusnya, soalnya IconButton sudah bawa display sendiri.
-function TombolBulan({
-  icon,
-  label,
-  disabled,
-  onClick,
-}: {
-  icon: 'kiri' | 'kanan';
-  label: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  const props = { icon, label, disabled, onClick };
-  return (
-    <>
-      <span className="grid lg:hidden">
-        <IconButton {...props} size="s" />
-      </span>
-      <span className="hidden lg:grid">
-        <IconButton {...props} variant="secondary" />
-      </span>
-    </>
   );
 }
 

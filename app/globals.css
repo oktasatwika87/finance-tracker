@@ -428,6 +428,50 @@
   .k-muncul .k-chart-lama { animation: k-fade var(--dur-smooth) var(--ease-out) both; animation-delay: 200ms; }
   .k-muncul .k-dot-in { animation: k-dot-in var(--spring-snappy-dur) var(--spring-snappy) both; animation-delay: 950ms; }
 
+  /* ---------- Bar yang nilainya bisa berubah ---------- */
+  /* Ukuran elemennya tetap, yang digeser posisinya di balik wadah. Jadi
+     bar bergerak dari nilai lama ke nilai baru tanpa bikin ujung bulatnya
+     gepeng. --v = nilai 0 sampai 1, --d = urutan. */
+  .k-ubah-x,
+  .k-ubah-y,
+  .k-sorot {
+    transition: transform var(--spring-smooth-dur) var(--spring-smooth);
+    transition-delay: calc(100ms + var(--d, 0) * var(--jeda-ubah, 0ms));
+  }
+  .k-ubah-x { transform: translateX(calc((var(--v) - 1) * 100%)); }
+  .k-ubah-y { transform: translateY(calc((1 - var(--v)) * 100%)); }
+  .k-sorot { transform: translateX(calc(var(--n) * 100%)); }
+
+  @keyframes k-ubah-x-masuk { from { transform: translateX(-100%); } }
+  @keyframes k-ubah-y-masuk { from { transform: translateY(100%); } }
+  .k-muncul { --mulai: calc(var(--i, 0) * var(--stagger-card)); }
+  .k-isi { --mulai: 0ms; }
+  .k-muncul .k-ubah-x,
+  .k-isi .k-ubah-x {
+    animation: k-ubah-x-masuk var(--spring-smooth-dur) var(--spring-smooth) backwards;
+    animation-delay: calc(var(--mulai) + var(--d, 0) * var(--jeda-masuk, var(--stagger-item)));
+  }
+  .k-muncul .k-ubah-y.k-batang,
+  .k-isi .k-ubah-y.k-batang {
+    animation: k-ubah-y-masuk var(--spring-smooth-dur) var(--spring-smooth) backwards;
+    animation-delay: calc(var(--mulai) + var(--d, 0) * var(--jeda-masuk, 50ms));
+  }
+  .k-muncul .k-garis-rata,
+  .k-isi .k-garis-rata {
+    animation: k-fade var(--dur-smooth) var(--ease-out) backwards;
+    animation-delay: calc(var(--mulai) + 600ms);
+  }
+  /* Kartu di bawah lipatan: barnya nunggu di posisi awal. */
+  .k-isi.is-tahan .k-ubah-x,
+  .k-isi.is-tahan .k-batang,
+  .k-isi.is-tahan .k-garis-rata {
+    animation-delay: 0ms;
+    animation-play-state: paused;
+  }
+
+  /* Label di atas bar yang disentuh. */
+  .k-label-bar { transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
+
   /* Pindah tab: isi digeser pembungkus halaman, jadi kartu dalam gak
      ikut masuk satu-satu. */
   [data-arah="kiri"] .k-enter,
@@ -735,6 +779,15 @@
   .k-chart-draw,
   .k-dot-in {
     animation: none !important;
+  }
+
+  .k-ubah-x,
+  .k-ubah-y,
+  .k-sorot,
+  .k-label-bar,
+  .k-garis-rata {
+    animation: none !important;
+    transition: none !important;
   }
 
   .k-spin {

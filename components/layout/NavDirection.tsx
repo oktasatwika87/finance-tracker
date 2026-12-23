@@ -47,10 +47,12 @@ export function TransisiHalaman({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   // Dashboard punya intro sendiri: kartu masuk satu-satu. Kalau pembungkus
-  // juga bergerak, geraknya dobel. Transaksi dan Analisis juga begitu.
+  // juga bergerak, geraknya dobel. Transaksi, Analisis, dan Rekap juga
+  // begitu.
   const diDashboard = pathname === '/dashboard';
-  const introSendiri =
-    pathname.startsWith('/transactions') || pathname.startsWith('/insights');
+  const introSendiri = ['/transactions', '/insights', '/recap'].some((p) =>
+    pathname.startsWith(p),
+  );
 
   // Dari tab lain, isinya masuk dari arah tab tanpa jeda per baris.
   if (introSendiri) {

@@ -18,16 +18,20 @@ const useLayoutEffectClient =
 // nunggu jeda stagger.
 //
 // Kalau pindah tab, yang gerak cuma pembungkus halaman, jadi kartu
-// langsung tampil tanpa gerak sendiri.
+// langsung tampil tanpa gerak sendiri. Pengecualiannya `isiTumbuh`: kartunya
+// tetap diam, tapi bar di dalamnya tumbuh pas pertama kali kelihatan.
 export function MasukKartu({
   i,
   children,
   className,
+  isiTumbuh = false,
 }: {
   /** Urutan masuk kartu, dikali jeda stagger. */
   i: number;
   children: ReactNode;
   className?: string;
+  /** Bar di dalam kartu tetap tumbuh walau halamannya dibuka dari tab lain. */
+  isiTumbuh?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const arah = useNavDirection();
@@ -39,7 +43,7 @@ export function MasukKartu({
   useLayoutEffectClient(() => {
     // Pindah tab: isi digeser pembungkus halaman, jadi kartu langsung
     // tampil tanpa gerak sendiri.
-    if (arah !== 'awal') return;
+    if (arah !== 'awal' && !isiTumbuh) return;
 
     const el = ref.current;
     if (!el) return;
@@ -65,10 +69,12 @@ export function MasukKartu({
     io.observe(el);
 
     return () => io.disconnect();
-  }, [arah]);
+  }, [arah, isiTumbuh]);
 
-  const kelas =
-    arah !== 'awal' ? '' : fase === 'tahan' ? 'k-tahan' : 'k-muncul';
+  const tahan = fase === 'tahan';
+  let kelas = '';
+  if (arah === 'awal') kelas = tahan ? 'k-tahan' : 'k-muncul';
+  else if (isiTumbuh) kelas = tahan ? 'k-isi is-tahan' : 'k-isi';
 
   return (
     <div
