@@ -30,7 +30,7 @@ export default async function RecapPage({ searchParams }: PageProps<'/recap'>) {
 
   if (!rekap) {
     return (
-      <div className="px-4 py-4 md:px-8 md:pt-8 md:pb-12">
+      <div className="px-4 py-4 md:px-8 md:pt-6 md:pb-12">
         <p role="alert" className="text-body text-expense">
           Gagal memuat data. Coba muat ulang halaman.
         </p>

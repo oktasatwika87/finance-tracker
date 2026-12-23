@@ -25,6 +25,7 @@ export function MasukKartu({
   children,
   className,
   isiTumbuh = false,
+  paksaIntro = false,
 }: {
   /** Urutan masuk kartu, dikali jeda stagger. */
   i: number;
@@ -32,9 +33,12 @@ export function MasukKartu({
   className?: string;
   /** Bar di dalam kartu tetap tumbuh walau halamannya dibuka dari tab lain. */
   isiTumbuh?: boolean;
+  /** Jalankan intro lengkap, dari tab mana pun halamannya dibuka. */
+  paksaIntro?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const arah = useNavDirection();
+  const arahNav = useNavDirection();
+  const arah = paksaIntro ? 'awal' : arahNav;
   // 'intro' = kartu di atas lipatan, animasi intro dari render pertama.
   // 'tahan' = kartu di bawah lipatan, menunggu kelihatan.
   // 'muncul' = kartu di bawah lipatan yang sudah kelihatan.

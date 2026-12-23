@@ -42,7 +42,7 @@ export function Sidebar({ email }: { email: string }) {
 
       <nav aria-label="Navigasi utama" className="grid gap-1">
         {NAV_ITEMS.map((item) => {
-          const aktif = isActive(pathname, item.href);
+          const aktif = isActive(pathname, item);
 
           return (
             <Link

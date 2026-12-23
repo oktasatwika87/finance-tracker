@@ -9,10 +9,10 @@ import { Icon } from '@/components/ui/Icon';
 import { AddButton } from '@/components/transactions/AddButton';
 import { NAV_ITEMS, isActive, type NavItem } from './nav-items';
 
-// Lima slot: beranda, transaksi, tambah, analisis, rekap.
+// Lima slot: beranda, transaksi, tambah, analisis, anggaran.
 export function BottomNav() {
   const pathname = usePathname();
-  const [beranda, transaksi, analisis, rekap] = NAV_ITEMS;
+  const [beranda, transaksi, analisis, anggaran] = NAV_ITEMS;
 
   return (
     <nav
@@ -27,13 +27,13 @@ export function BottomNav() {
       </div>
 
       {analisis ? <Slot item={analisis} pathname={pathname} /> : null}
-      {rekap ? <Slot item={rekap} pathname={pathname} /> : null}
+      {anggaran ? <Slot item={anggaran} pathname={pathname} /> : null}
     </nav>
   );
 }
 
 function Slot({ item, pathname }: { item: NavItem; pathname: string }) {
-  const aktif = isActive(pathname, item.href);
+  const aktif = isActive(pathname, item);
 
   return (
     <Link

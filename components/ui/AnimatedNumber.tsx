@@ -2,7 +2,7 @@
 
 import NumberFlow from '@number-flow/react';
 import { useEffect, useMemo, useState } from 'react';
-import { OPSI_RUPIAH, formatRupiah } from '@/lib/format';
+import { OPSI_RUPIAH, formatAngka, formatRupiah } from '@/lib/format';
 import { springEasing } from '@/lib/motion';
 
 type Props = {
@@ -13,6 +13,8 @@ type Props = {
   // Pakai easing pegas dari token --spring-* buat digit yang berputar.
   // Kosong = pakai easing bawaan (dashboard masih pakai yang ini).
   spring?: 'snappy' | 'smooth';
+  /** Bentuk angkanya. Persen dikirim apa adanya, mis. 92. */
+  satuan?: 'rupiah' | 'persen';
 };
 
 // AnimatedNumber membungkus NumberFlow dengan format Rupiah Indonesia.
@@ -29,7 +31,7 @@ type Props = {
 // easing dan durasi diambil dari token --spring-* di globals.css.
 const TIMING_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
-export function AnimatedNumber({ value, durationMs = 600, className, spring }: Props) {
+export function AnimatedNumber({ value, durationMs = 600, className, spring, satuan = 'rupiah' }: Props) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     const id = requestAnimationFrame(() => setMounted(true));
@@ -53,13 +55,16 @@ export function AnimatedNumber({ value, durationMs = 600, className, spring }: P
         <NumberFlow
           value={Math.round(value)}
           locales="id-ID"
-          format={OPSI_RUPIAH}
+          format={satuan === 'rupiah' ? OPSI_RUPIAH : undefined}
+          suffix={satuan === 'persen' ? '%' : undefined}
           transformTiming={{ duration: timing.duration, easing: timing.easing }}
           spinTiming={{ duration: timing.duration, easing: timing.easing }}
         />
       ) : (
         // Render server dan render pertama client: teks biasa.
-        <span>{formatRupiah(value)}</span>
+        <span>
+          {satuan === 'rupiah' ? formatRupiah(value) : `${formatAngka(value)}%`}
+        </span>
       )}
     </span>
   );

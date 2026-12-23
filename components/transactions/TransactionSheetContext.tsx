@@ -4,7 +4,6 @@ import {
   createContext,
   useCallback,
   useContext,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +14,7 @@ import {
   type SheetCategory,
   type TransactionSheetMode,
 } from './TransactionSheet';
+import { useSheetRiwayat } from '@/lib/use-sheet-riwayat';
 import type { Transaction } from '@/types';
 
 type OpenEditOptions = {
@@ -36,6 +36,9 @@ type TransactionSheetValue = {
   /** Id transaksi terakhir yang disimpan. */
   lastSavedId: string | null;
   setLastSavedId: (id: string | null) => void;
+  /** Id kategori dari toast anggaran, disorot waktu halaman Anggaran dibuka. */
+  sorotAnggaran: string | null;
+  setSorotAnggaran: (id: string | null) => void;
 };
 
 const TransactionSheetContext = createContext<TransactionSheetValue | null>(null);
@@ -53,55 +56,20 @@ export function TransactionSheetProvider({
 }) {
   const addButtonRef = useRef<HTMLButtonElement | null>(null);
   const [lastSavedId, setLastSavedId] = useState<string | null>(null);
+  const [sorotAnggaran, setSorotAnggaran] = useState<string | null>(null);
   // Mode ditahan sampai sheet benar-benar tutup, biar isi sheet gak
   // hilang duluan waktu animasi keluar jalan.
   const [mode, setMode] = useState<TransactionSheetMode | null>(null);
-  const [open, setOpen] = useState(false);
+
+  const { open, buka, tutup } = useSheetRiwayat();
 
   const kunci = useRef(0);
-  // Ada entri history yang masih "dipinjam" buat sheet ini.
-  const dipinjam = useRef(false);
-  // Sedang ada history.back() yang lagi jalan.
-  const balik = useRef(false);
-  // Aksi yang nunggu history beneran udah balik.
-  const lanjut = useRef<(() => void) | null>(null);
-
-  // Tombol back Android (dan tombol back browser) nutup sheet.
-  useEffect(() => {
-    const onPop = () => {
-      // Ini balik dari history.back() milik kita sendiri.
-      if (balik.current) {
-        balik.current = false;
-        const aksi = lanjut.current;
-        lanjut.current = null;
-        // Ditunda sebentar, biar handler popstate milik Next selesai dulu.
-        if (aksi) setTimeout(aksi, 0);
-        return;
-      }
-      if (!dipinjam.current) return;
-      dipinjam.current = false;
-      setOpen(false);
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-
-  const dorong = useCallback(() => {
-    // Sheetnya udah kebuka, jadi jangan push history lagi.
-    if (dipinjam.current) return;
-    window.history.pushState(
-      { ...(window.history.state ?? {}), sheetTransaksi: true },
-      '',
-    );
-    dipinjam.current = true;
-  }, []);
 
   const openAdd = useCallback(() => {
     kunci.current += 1;
     setMode({ key: kunci.current, kind: 'add' });
-    setOpen(true);
-    dorong();
-  }, [dorong]);
+    buka();
+  }, [buka]);
 
   const openEdit = useCallback(
     (tx: Transaction, options?: OpenEditOptions) => {
@@ -112,43 +80,10 @@ export function TransactionSheetProvider({
         tx,
         onDelete: options?.onDelete,
       });
-      setOpen(true);
-      dorong();
+      buka();
     },
-    [dorong],
+    [buka],
   );
-
-  // Tutup sheet dan kembalikan history ke posisi semula, jadi gak
-  // ninggalin entri history dobel. `sesudah` dijalanin tepat sekali,
-  // setelah history beneran udah balik, karena navigasi popstate bisa
-  // membatalkan aksi router yang lagi jalan.
-  const close = useCallback((sesudah?: () => void) => {
-    setOpen(false);
-
-    if (balik.current) {
-      // Ada yang lagi balik, tunggu handler popstate.
-      return;
-    }
-
-    if (dipinjam.current) {
-      dipinjam.current = false;
-      balik.current = true;
-      lanjut.current = sesudah ?? null;
-      window.history.back();
-
-      // Jaring pengaman kalau popstate-nya gak pernah datang.
-      window.setTimeout(() => {
-        if (!balik.current) return;
-        balik.current = false;
-        const aksi = lanjut.current;
-        lanjut.current = null;
-        aksi?.();
-      }, 500);
-      return;
-    }
-
-    sesudah?.();
-  }, []);
 
   const origin = useCallback(() => {
     const el = addButtonRef.current;
@@ -170,8 +105,17 @@ export function TransactionSheetProvider({
       addButtonRef,
       lastSavedId,
       setLastSavedId,
+      sorotAnggaran,
+      setSorotAnggaran,
     }),
-    [categories, openAdd, tambahTerbuka, openEdit, lastSavedId],
+    [
+      categories,
+      openAdd,
+      tambahTerbuka,
+      openEdit,
+      lastSavedId,
+      sorotAnggaran,
+    ],
   );
 
   return (
@@ -179,11 +123,12 @@ export function TransactionSheetProvider({
       {children}
       <TransactionSheet
         open={open}
-        onClose={close}
+        onClose={tutup}
         mode={mode}
         categories={categories}
         today={today}
         onSaved={onSaved}
+        onLihatAnggaran={setSorotAnggaran}
         origin={mode?.kind === 'add' ? origin : undefined}
       />
     </TransactionSheetContext.Provider>

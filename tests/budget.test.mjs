@@ -6,6 +6,8 @@ import {
   budgetPercent,
   budgetStatus,
   buildBudgetOverview,
+  ringkasPengeluaran,
+  sisaHariBulan,
 } from '../lib/budget.ts';
 
 const KATEGORI = [
@@ -158,5 +160,66 @@ describe('anggaran per kategori', () => {
 
   test('total null kalau belum diatur', () => {
     assert.equal(hasil.total, null);
+  });
+});
+
+describe('sisa hari', () => {
+  test('hari ini ikut dihitung', () => {
+    assert.equal(sisaHariBulan('2026-10-17'), 15);
+    assert.equal(sisaHariBulan('2026-10-31'), 1);
+    assert.equal(sisaHariBulan('2028-02-01'), 29);
+  });
+});
+
+describe('ringkasan pengeluaran dan saran', () => {
+  const tx = (date, amount, category_id = 'makan') => ({
+    date,
+    amount,
+    category_id,
+  });
+
+  test('bulan ini dipisah dari bulan sebelumnya', () => {
+    const { expenseByCategory, saran } = ringkasPengeluaran(
+      [
+        tx('2026-07-01', 300_000),
+        tx('2026-08-10', 330_000),
+        tx('2026-09-30', 360_000),
+        tx('2026-09-05', 90_000, null),
+        tx('2026-10-01', 50_000),
+        tx('2026-10-17', 25_000),
+      ],
+      '2026-10-17',
+    );
+    assert.deepEqual(expenseByCategory, [
+      { categoryId: 'makan', amount: 75_000 },
+    ]);
+    assert.deepEqual(saran, {
+      bulan: 3,
+      total: 360_000,
+      perKategori: { makan: 330_000 },
+    });
+  });
+
+  test('besok dan data sebelum tiga bulan gak dihitung', () => {
+    const { expenseByCategory, saran } = ringkasPengeluaran(
+      [tx('2026-06-30', 900_000), tx('2026-10-18', 10_000)],
+      '2026-10-17',
+    );
+    assert.deepEqual(expenseByCategory, []);
+    assert.deepEqual(saran, { bulan: 0, total: 0, perKategori: {} });
+  });
+
+  test('pembagi ikut jumlah bulan yang ada datanya, lewat tahun baru juga', () => {
+    const satu = ringkasPengeluaran([tx('2025-12-20', 200_000)], '2026-01-05');
+    assert.equal(satu.saran.bulan, 1);
+    assert.equal(satu.saran.perKategori.makan, 200_000);
+
+    const dua = ringkasPengeluaran(
+      [tx('2025-11-20', 200_000), tx('2025-12-01', 45_700, 'jalan')],
+      '2026-01-05',
+    );
+    assert.equal(dua.saran.bulan, 2);
+    assert.equal(dua.saran.perKategori.makan, 100_000);
+    assert.equal(dua.saran.perKategori.jalan, 23_000);
   });
 });

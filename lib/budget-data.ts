@@ -1,6 +1,17 @@
 import type { createClient } from '@/lib/supabase/server';
 import { getToday } from '@/lib/date';
-import { budgetCrossing, budgetPercent, type BudgetAlert } from '@/lib/budget';
+import {
+  awalDataAnggaran,
+  budgetCrossing,
+  budgetPercent,
+  ringkasPengeluaran,
+  type BudgetAlert,
+  type BudgetRow,
+  type KategoriAnggaran,
+  type PengeluaranKategori,
+  type PengeluaranTx,
+  type SaranAnggaran,
+} from '@/lib/budget';
 import { namaKategoriTx } from '@/lib/recap';
 import { awalBulan, bulanDariTanggal } from '@/lib/transaction-range';
 
@@ -97,4 +108,65 @@ export async function cekTandaAnggaran(
     console.error('Gagal cek anggaran transaksi', err);
     return null;
   }
+}
+
+export type DataAnggaran = {
+  budgets: BudgetRow[];
+  categories: KategoriAnggaran[];
+  /** Pengeluaran bulan berjalan sampai hari ini. */
+  expenseByCategory: PengeluaranKategori[];
+  saran: SaranAnggaran;
+};
+
+// Bahan buat halaman Anggaran. Statusnya dihitung di komponen lewat
+// buildBudgetOverview, soalnya anggaran yang lagi nunggu dihapus harus
+// langsung hilang dari hitungan.
+export async function ambilAnggaran(
+  supabase: Supabase,
+  today: string,
+): Promise<DataAnggaran> {
+  const [budgets, categories, tx] = await Promise.all([
+    supabase.from('budgets').select('id, category_id, monthly_limit'),
+    supabase
+      .from('categories')
+      .select('id, name, type')
+      .eq('type', 'expense')
+      .order('name', { ascending: true }),
+    ambilPengeluaran(supabase, awalDataAnggaran(today), today),
+  ]);
+
+  if (budgets.error) throw budgets.error;
+  if (categories.error) throw categories.error;
+
+  return {
+    budgets: budgets.data as BudgetRow[],
+    categories: categories.data as KategoriAnggaran[],
+    ...ringkasPengeluaran(tx, today),
+  };
+}
+
+async function ambilPengeluaran(
+  supabase: Supabase,
+  start: string,
+  end: string,
+): Promise<PengeluaranTx[]> {
+  const rows: PengeluaranTx[] = [];
+
+  for (;;) {
+    const { data, error, count } = await supabase
+      .from('transactions')
+      .select('amount, category_id, date', { count: 'exact' })
+      .eq('type', 'expense')
+      .gte('date', start)
+      .lte('date', end)
+      .order('date', { ascending: true })
+      .order('id', { ascending: true })
+      .range(rows.length, rows.length + UKURAN_HALAMAN - 1);
+
+    if (error) throw error;
+    rows.push(...((data ?? []) as PengeluaranTx[]));
+    if (!data?.length || rows.length >= (count ?? 0)) break;
+  }
+
+  return rows;
 }

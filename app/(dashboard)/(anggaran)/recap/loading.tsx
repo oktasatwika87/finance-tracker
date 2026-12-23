@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 
 export default function RecapLoading() {
   return (
-    <div className="px-4 py-4 md:px-8 md:pt-8 md:pb-12">
+    <div className="px-4 py-4 md:px-8 md:pt-6 md:pb-12">
       <div className="mb-4 flex items-center justify-between gap-3 md:mb-6">
         <div className="grid gap-1">
           <Skeleton className="my-[3px] h-6 w-24" />

@@ -1,6 +1,11 @@
 // Hitungan anggaran bulan berjalan. Murni, tanpa Supabase, jadi gampang
 // dites. Impornya pakai akhiran .ts biar bisa dibaca node --test.
-import { akhirBulan, bulanDariTanggal } from './transaction-range.ts';
+import {
+  akhirBulan,
+  awalBulan,
+  bulanDariTanggal,
+  geserBulan,
+} from './transaction-range.ts';
 
 export type BudgetStatus = 'aman' | 'mendekati' | 'lewat';
 
@@ -89,6 +94,12 @@ export function budgetCrossing(
   return TINGKAT[sesudah] > TINGKAT[sebelum] ? sesudah : null;
 }
 
+// Sisa hari di bulan itu, hari ini ikut dihitung.
+export function sisaHariBulan(today: string): number {
+  const akhir = akhirBulan(bulanDariTanggal(today));
+  return Number(akhir.slice(8, 10)) - Number(today.slice(8, 10)) + 1;
+}
+
 function hitungPemakaian(budget: BudgetRow, terpakai: number): Pemakaian {
   const limit = Number(budget.monthly_limit);
   const spent = bulatkan(terpakai);
@@ -132,7 +143,7 @@ export function buildBudgetOverview({
     );
     total = {
       ...pakai,
-      perDayLeft: Math.max(0, pakai.remaining) / (jumlahHari - hariIni + 1),
+      perDayLeft: Math.max(0, pakai.remaining) / sisaHariBulan(today),
       idealPercent: (hariIni / jumlahHari) * 100,
     };
   }
@@ -169,4 +180,74 @@ export function buildBudgetOverview({
   );
 
   return { total, categories: terisi, unbudgeted };
+}
+
+export const BULAN_SARAN = 3;
+
+export type PengeluaranTx = {
+  category_id: string | null;
+  amount: number;
+  date: string;
+};
+
+export type SaranAnggaran = {
+  /** Berapa bulan yang dirata-rata, 0 kalau belum ada datanya. */
+  bulan: number;
+  /** Rata-rata semua pengeluaran, buat anggaran total. */
+  total: number;
+  perKategori: Record<string, number>;
+};
+
+// Awal data yang perlu diambil buat halaman Anggaran.
+export function awalDataAnggaran(today: string): string {
+  return awalBulan(geserBulan(bulanDariTanggal(today), -BULAN_SARAN));
+}
+
+// Pisahkan pengeluaran jadi dua: bulan berjalan per kategori, dan saran
+// batas dari rata-rata bulan sebelumnya.
+//
+// Yang baru mulai mencatat bulan lalu cuma punya satu bulan data. Kalau
+// tetap dibagi tiga sarannya kekecilan, jadi pembaginya mulai dari bulan
+// pertama yang ada isinya.
+export function ringkasPengeluaran(
+  tx: PengeluaranTx[],
+  today: string,
+): { expenseByCategory: PengeluaranKategori[]; saran: SaranAnggaran } {
+  const bulanIni = bulanDariTanggal(today);
+  const awal = awalDataAnggaran(today);
+  const sekarang = new Map<string | null, number>();
+  const lama = new Map<string | null, number>();
+  let bulanPertama = bulanIni;
+
+  for (const { category_id, amount, date } of tx) {
+    if (date > today || date < awal) continue;
+    const bulan = bulanDariTanggal(date);
+    const tujuan = bulan === bulanIni ? sekarang : lama;
+    tujuan.set(category_id, (tujuan.get(category_id) ?? 0) + Number(amount));
+    if (bulan < bulanPertama) bulanPertama = bulan;
+  }
+
+  let bulan = 0;
+  while (bulan < BULAN_SARAN && geserBulan(bulanIni, -bulan) > bulanPertama) {
+    bulan += 1;
+  }
+
+  // Dibulatkan ke ribuan terdekat, biar enak dibaca.
+  const rata = (jumlah: number) =>
+    bulan === 0 ? 0 : Math.round(jumlah / bulan / 1000) * 1000;
+
+  const perKategori: Record<string, number> = {};
+  let semua = 0;
+  for (const [id, jumlah] of lama) {
+    semua += jumlah;
+    if (id) perKategori[id] = rata(jumlah);
+  }
+
+  return {
+    expenseByCategory: [...sekarang].map(([categoryId, amount]) => ({
+      categoryId,
+      amount: bulatkan(amount),
+    })),
+    saran: { bulan, total: rata(semua), perKategori },
+  };
 }

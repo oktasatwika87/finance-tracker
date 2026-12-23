@@ -6,12 +6,10 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import type { ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
-import { useToast } from '@/components/ui/Toast';
+import { useHapusTertunda } from '@/lib/use-hapus-tertunda';
 import { useTransactionSheet } from './TransactionSheetContext';
 import type { SheetCategory } from './TransactionSheet';
 import type { Transaction } from '@/types';
@@ -66,20 +64,6 @@ type KonteksValue = {
 
 const Konteks = createContext<KonteksValue | null>(null);
 
-// true kalau transaksinya sudah gak ada di server. 404 juga dihitung
-// berhasil, soalnya datanya memang sudah hilang.
-async function hapusDiServer(id: string): Promise<boolean> {
-  try {
-    const res = await fetch(`/api/transactions/${id}`, {
-      method: 'DELETE',
-      keepalive: true,
-    });
-    return res.ok || res.status === 404;
-  } catch {
-    return false;
-  }
-}
-
 // Lama sorotan baris: jeda 500 ms + memudar 1.600 ms, plus cadangan.
 const LAMA_SOROT = 2300;
 
@@ -96,8 +80,6 @@ export function TransaksiKonteks({
   rentang: Rentang;
   ringkasan: { pemasukan: number; pengeluaran: number };
 }) {
-  const router = useRouter();
-  const { push, dismiss } = useToast();
   const { openEdit, lastSavedId, setLastSavedId, categories } =
     useTransactionSheet();
 
@@ -105,15 +87,22 @@ export function TransaksiKonteks({
   const [query, setQuery] = useState('');
   const [jenis, setJenis] = useState<JenisFilter>('semua');
   const [kategoriId, setKategoriId] = useState<string | null>(null);
-  const [pending, setPending] = useState<string[]>([]);
   const [sheetFilter, setSheetFilter] = useState(false);
   const [sorotUndo, setSorotUndo] = useState<string | null>(null);
 
-  // Id yang hapusnya masih bisa diurungkan. Dikeluarkan tepat sebelum
-  // DELETE dikirim, jadi satu id gak mungkin terkirim dua kali walau
-  // pagehide, unmount, dan hitung mundur toast kejadian berdekatan.
-  const menunggu = useRef(new Set<string>());
-  const toastIds = useRef<number[]>([]);
+  // Hapusnya ditunda, bukan dihapus lalu dimasukkan ulang. Insert ulang
+  // bikin id dan created_at baru, padahal created_at dipakai batas
+  // Analisis buat tahu ada transaksi baru.
+  const { pending, hapus: hapusId } = useHapusTertunda({
+    api: '/api/transactions',
+    pesan: 'Transaksi dihapus',
+    pesanGagal: 'Gagal menghapus transaksi',
+    onUrungkan: setSorotUndo,
+  });
+  const hapus = useCallback(
+    (tx: TransaksiBaris) => hapusId(tx.id),
+    [hapusId],
+  );
 
   // Hasil pencarian ditunda 200 ms, biar daftar gak berubah tiap ketikan.
   useEffect(() => {
@@ -139,90 +128,6 @@ export function TransaksiKonteks({
     const timer = setTimeout(() => setSorotUndo(null), LAMA_SOROT);
     return () => clearTimeout(timer);
   }, [sorotUndo]);
-
-  const urungkan = useCallback((id: string) => {
-    // Kalau permintaannya sudah terkirim, baris gak bisa balik lagi.
-    if (!menunggu.current.delete(id)) return;
-    setPending((p) => p.filter((x) => x !== id));
-    setSorotUndo(id);
-  }, []);
-
-  const kabariGagal = useCallback(() => {
-    push({
-      message: 'Gagal menghapus transaksi',
-      icon: 'peringatan',
-      tone: 'warning',
-    });
-  }, [push]);
-
-  const kirimHapus = useCallback(
-    async (id: string) => {
-      if (!menunggu.current.delete(id)) return;
-      if (await hapusDiServer(id)) {
-        // Id ditahan di pending sampai data server sudah tidak memuatnya,
-        // jadi baris gak berkedip muncul.
-        router.refresh();
-        return;
-      }
-      setPending((p) => p.filter((x) => x !== id));
-      kabariGagal();
-    },
-    [kabariGagal, router],
-  );
-
-  // Hapusnya ditunda, bukan dihapus lalu dimasukkan ulang. Insert ulang
-  // bikin id dan created_at baru, padahal created_at dipakai batas
-  // Analisis buat tahu ada transaksi baru.
-  const hapus = useCallback(
-    (tx: TransaksiBaris) => {
-      menunggu.current.add(tx.id);
-      setPending((p) => (p.includes(tx.id) ? p : [...p, tx.id]));
-      const id = push({
-        message: 'Transaksi dihapus',
-        icon: 'hapus',
-        duration: 5000,
-        action: {
-          label: 'Urungkan',
-          icon: 'urungkan',
-          onClick: () => urungkan(tx.id),
-        },
-        onTimeout: () => {
-          void kirimHapus(tx.id);
-        },
-      });
-      toastIds.current.push(id);
-    },
-    [push, urungkan, kirimHapus],
-  );
-
-  // Kirim semua yang masih nunggu, termasuk yang bulannya lagi gak tampil,
-  // lalu tutup toast-nya supaya tombol Urungkan tidak menggantung.
-  const kirimSisa = useCallback(() => {
-    const ids = [...menunggu.current];
-    menunggu.current.clear();
-    for (const id of toastIds.current) dismiss(id);
-    toastIds.current = [];
-    return Promise.all(ids.map(hapusDiServer));
-  }, [dismiss]);
-
-  // Halaman ditinggal. Semua fungsi di sini stabil, jadi cleanup cuma
-  // jalan waktu unmount.
-  useEffect(() => {
-    const onPageHide = () => {
-      void kirimSisa();
-    };
-    window.addEventListener('pagehide', onPageHide);
-    return () => {
-      window.removeEventListener('pagehide', onPageHide);
-      void kirimSisa().then((hasil) => {
-        if (hasil.length === 0) return;
-        // Halaman tujuan bisa keburu dimuat sebelum hapusnya selesai, jadi
-        // datanya diambil ulang.
-        router.refresh();
-        if (hasil.includes(false)) kabariGagal();
-      });
-    };
-  }, [kirimSisa, kabariGagal, router]);
 
   // Id yang sudah hilang dari data server boleh dilepas dari pending, jadi
   // baris gak berkedip muncul. Dicek waktu render, bukan lewat effect.

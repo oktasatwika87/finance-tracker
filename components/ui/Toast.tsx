@@ -32,6 +32,8 @@ export type ToastItem = {
   action?: ToastAction;
   /** ms; 0 = tidak hilang sendiri. Bawaan 5000. */
   duration?: number;
+  /** Ikonnya bergetar sekali setelah toast diam. */
+  getar?: boolean;
   /** Dipanggil sekali kalau toast habis dengan sendirinya. */
   onTimeout?: () => void;
 };
@@ -187,7 +189,11 @@ function Toast({ toast, onTutup }: ToastProps) {
         <Icon
           name={toast.icon}
           size={20}
-          className={toast.tone === 'warning' ? 'text-warning' : 'text-brand'}
+          className={cn(
+            'shrink-0',
+            toast.tone === 'warning' ? 'text-warning' : 'text-brand',
+            toast.getar && 'k-getar-ikon',
+          )}
         />
       ) : null}
 

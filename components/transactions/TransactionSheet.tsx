@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextInput } from '@/components/ui/TextInput';
 import { useToast } from '@/components/ui/Toast';
+import type { BudgetAlert } from '@/lib/budget';
 import { getCategoryChip } from '@/lib/category-style';
 import { transactionSchema } from '@/lib/validations';
 import type { Transaction } from '@/types';
@@ -40,6 +41,8 @@ export type TransactionSheetProps = {
   today: string;
   /** Dipanggil dengan id transaksi yang baru disimpan. */
   onSaved: (id: string) => void;
+  /** Dipanggil dengan id kategori waktu Lihat di toast anggaran ditekan. */
+  onLihatAnggaran: (categoryId: string | null) => void;
   /** Kotak pemicu buat morph sheet dari tombol tambah. */
   origin?: () => DOMRect | null;
 };
@@ -54,6 +57,7 @@ export function TransactionSheet({
   categories,
   today,
   onSaved,
+  onLihatAnggaran,
   origin,
 }: TransactionSheetProps) {
   return (
@@ -73,6 +77,7 @@ export function TransactionSheet({
           today={today}
           onClose={onClose}
           onSaved={onSaved}
+          onLihatAnggaran={onLihatAnggaran}
         />
       ) : null}
     </Sheet>
@@ -85,6 +90,7 @@ type FormProps = {
   today: string;
   onClose: (sesudah?: () => void) => void;
   onSaved: (id: string) => void;
+  onLihatAnggaran: (categoryId: string | null) => void;
 };
 
 function FormTransaksi({
@@ -93,6 +99,7 @@ function FormTransaksi({
   today,
   onClose,
   onSaved,
+  onLihatAnggaran,
 }: FormProps) {
   const router = useRouter();
   const { push } = useToast();
@@ -152,6 +159,34 @@ function FormTransaksi({
     }
   }
 
+  // Transaksi ini bikin anggaran kategorinya mepet atau lewat. Toast-nya
+  // nyusul sebentar, biar gak barengan sama toast tersimpan.
+  function kabariAnggaran(data: {
+    category_id: string | null;
+    budgetAlert?: BudgetAlert | null;
+  }) {
+    const tanda = data.budgetAlert;
+    if (!tanda) return;
+    setTimeout(() => {
+      push({
+        message:
+          tanda.status === 'lewat'
+            ? `${tanda.categoryName} sudah lewat anggaran bulan ini`
+            : `${tanda.categoryName} sudah ${tanda.percent}% dari anggaran bulan ini`,
+        icon: 'peringatan',
+        tone: 'warning',
+        getar: true,
+        action: {
+          label: 'Lihat',
+          onClick: () => {
+            onLihatAnggaran(data.category_id);
+            router.push('/budgets');
+          },
+        },
+      });
+    }, 400);
+  }
+
   async function kirimData(e: FormEvent) {
     e.preventDefault();
     if (kirim) return;
@@ -202,6 +237,7 @@ function FormTransaksi({
         const data = await res.json();
         onSaved(data.id);
         push({ message: 'Perubahan disimpan' });
+        kabariAnggaran(data);
       } else {
         const res = await fetch('/api/transactions', {
           method: 'POST',
@@ -214,6 +250,7 @@ function FormTransaksi({
         const data = await res.json();
         onSaved(data.id);
         push({ message: 'Transaksi tersimpan' });
+        kabariAnggaran(data);
       }
 
       // Refresh-nya nunggu history beneran udah balik, biar navigasi
