@@ -9,6 +9,8 @@ type EmptyStateProps = {
   action?: ReactNode;
   /** Lebar ilustrasi; tinggi 0,75 kali lebar. */
   size?: number;
+  /** Tingkat judul. Pakai h1 kalau ini satu-satunya judul di halaman. */
+  as?: 'h1' | 'h2' | 'h3';
 };
 
 // Isi pengganti saat belum ada data: ilustrasi, judul, satu kalimat, aksi.
@@ -18,6 +20,7 @@ export function EmptyState({
   body,
   action,
   size = 160,
+  as: Judul = 'h3',
 }: EmptyStateProps) {
   return (
     <div className="grid justify-items-center gap-3 px-5 py-8 text-center">
@@ -25,9 +28,9 @@ export function EmptyState({
         <Illustration name={illustration} size={size} className="mb-2" />
       ) : null}
 
-      <h3 className="k-mask text-title">
+      <Judul className="k-mask text-title">
         <span className="k-mask__in">{title}</span>
-      </h3>
+      </Judul>
 
       {body ? (
         <p

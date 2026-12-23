@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { AuthEmailProvider } from '@/components/auth/AuthEmailContext';
+import { HeaderLogo } from '@/components/layout/HeaderLogo';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import type { IconName } from '@/components/ui/Icon';
-import { Logo } from '@/components/ui/Logo';
 import { Stat } from '@/components/ui/Stat';
 
 // Tiga penjelasan singkat buat orang yang baru buka halaman ini.
@@ -26,12 +26,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <AuthEmailProvider>
       <div className="flex min-h-dvh flex-col bg-canvas text-fg">
-        <header className="flex h-(--header-h) shrink-0 items-center gap-2.5 px-4 md:h-auto md:px-8 md:py-6">
-          <Logo />
-          <span className="text-[18px] font-bold leading-6 tracking-[-0.01em]">
-            Keuanganku
-          </span>
-        </header>
+        <HeaderLogo />
 
         <main className="flex flex-1 flex-col px-4 pt-10 pb-6 md:px-8 md:pt-6 md:pb-18">
           <div className="mx-auto grid w-full max-w-(--content-max) flex-1 grid-cols-1 items-stretch gap-4 lg:grid-cols-12 lg:items-center">

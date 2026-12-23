@@ -22,9 +22,8 @@
 // ke-cache jadi halaman login di key /. Risiko sama persis dengan
 // /dashboard//transactions//insights yang udah di-exclude sebelumnya.
 
-const CACHE_NAME = 'finance-tracker-v2';
+const CACHE_NAME = 'finance-tracker-v3';
 const APP_SHELL = [
-  '/offline',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -34,19 +33,41 @@ const APP_SHELL = [
 
 const STATIC_DEST_PREFIXES = ['/_next/static/', '/icons/', '/apple-touch'];
 
+// cache.add() (bukan addAll): kalo satu URL gagal, sisanya tetep
+// ke-cache. addAll reject seluruhnya kalau ada satu non-2xx.
+function simpanSemua(cache, urls) {
+  return Promise.all(
+    urls.map((url) =>
+      cache.add(url).catch((err) => {
+        console.warn('[SW] skip cache:', url, err.message);
+      })
+    )
+  );
+}
+
+// Halaman offline ikut disimpan bareng CSS, JS, dan font-nya. Tanpa itu
+// tampilannya polos dan tombol Coba lagi gak jalan. Nama filenya berubah
+// tiap build, jadi dibaca dari HTML-nya.
+async function simpanHalamanOffline(cache) {
+  try {
+    const response = await fetch('/offline', { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`status ${response.status}`);
+    const html = await response.clone().text();
+    await cache.put('/offline', response);
+    const aset = new Set(html.match(/\/_next\/static\/[^"'\\\s<>]+/g) ?? []);
+    await simpanSemua(cache, [...aset]);
+  } catch (err) {
+    console.warn('[SW] skip cache:', '/offline', err.message);
+  }
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      // cache.add() (bukan addAll): kalo satu URL gagal, sisanya tetep
-      // ke-cache. addAll reject seluruhnya kalau ada satu non-2xx.
-      Promise.all(
-        APP_SHELL.map((url) =>
-          cache.add(url).catch((err) => {
-            console.warn('[SW] skip cache:', url, err.message);
-          })
-        )
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.all([simpanSemua(cache, APP_SHELL), simpanHalamanOffline(cache)])
       )
-    )
   );
   self.skipWaiting();
 });
