@@ -17,7 +17,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Navigasi utama"
-      className="fixed inset-x-0 bottom-0 z-(--z-nav) grid grid-cols-5 items-start border-t border-line bg-surface px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:hidden"
+      className="k-nav-masuk fixed inset-x-0 bottom-0 z-(--z-nav) grid grid-cols-5 items-start border-t border-line bg-surface px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:hidden"
     >
       {beranda ? <Slot item={beranda} pathname={pathname} /> : null}
       {transaksi ? <Slot item={transaksi} pathname={pathname} /> : null}
@@ -52,7 +52,7 @@ function Slot({ item, pathname }: { item: NavItem; pathname: string }) {
         />
       ) : null}
 
-      <span className="relative z-1 grid h-[30px] w-14 place-items-center transition-transform duration-(--dur-instant) ease-(--ease-out) active:scale-(--press-scale)">
+      <span className="relative z-1 grid h-[30px] w-14 place-items-center transition-[scale_var(--spring-snappy-dur)_var(--spring-snappy)] active:scale-(--press-scale)">
         <Icon name={item.icon} size={24} />
       </span>
 

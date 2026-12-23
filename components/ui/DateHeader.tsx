@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
 // Elemen induk yang jadi wadah scroll. Dipakai buat ngaitin deteksi nempel
@@ -19,7 +20,7 @@ export type DateHeaderProps = {
   /** "Hari ini", "Kemarin", atau formatDay('2026-10-14'). */
   label: string;
   /** Total hari itu, sudah diformat. */
-  total?: string;
+  total?: ReactNode;
   /** Kosongkan supaya dideteksi otomatis. */
   stuck?: boolean;
   className?: string;
@@ -41,6 +42,9 @@ export function DateHeader({
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
 
+    // Di HP nempelnya di bawah header, bukan di tepi atas layar.
+    const atas = Number.parseFloat(getComputedStyle(el).top) || 0;
+
     const io = new IntersectionObserver(
       ([e]) => {
         const rootTop = e.rootBounds ? e.rootBounds.top : 0;
@@ -50,7 +54,7 @@ export function DateHeader({
       },
       {
         threshold: [1],
-        rootMargin: '-1px 0px 0px 0px',
+        rootMargin: `-${atas + 1}px 0px 0px 0px`,
         root: scrollParent(el),
       },
     );
@@ -64,7 +68,7 @@ export function DateHeader({
     <div
       ref={ref}
       role="heading"
-      aria-level={3}
+      aria-level={2}
       className={cn(
         'sticky top-(--header-h) md:top-0 z-[var(--z-sticky)] flex h-(--control-s) items-center justify-between gap-3 px-3',
         'bg-canvas border-b',

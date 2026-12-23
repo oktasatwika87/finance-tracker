@@ -6,7 +6,7 @@ import { AmountInput } from '@/components/ui/AmountInput';
 import { Button } from '@/components/ui/Button';
 import { ChipGroup } from '@/components/ui/CategoryChip';
 import { DateChipGroup } from '@/components/ui/DateChip';
-import { Icon } from '@/components/ui/Icon';
+import { PesanGalat } from '@/components/ui/PesanGalat';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Sheet } from '@/components/ui/Sheet';
 import { TextInput } from '@/components/ui/TextInput';
@@ -114,6 +114,7 @@ function FormTransaksi({
   const [galat, setGalat] = useState<string | null>(null);
   const [kirim, setKirim] = useState(false);
   const [getar, setGetar] = useState(0);
+  const [gantian, setGantian] = useState(false);
 
   // Chip kategori cuma buat jenis transaksi yang sekarang.
   const cats = useMemo(
@@ -141,7 +142,9 @@ function FormTransaksi({
 
   function gantiJenis(nilai: string) {
     const baru = nilai === 'income' ? 'income' : 'expense';
+    if (baru === type) return;
     setType(baru);
+    setGantian(true);
     // Kategori lama bukan milik jenis baru, jadi dilepas.
     if (categoryId) {
       const cocok = categories.find((c) => c.id === categoryId);
@@ -226,7 +229,7 @@ function FormTransaksi({
   }
 
   return (
-    <form onSubmit={kirimData} className="grid gap-5">
+    <form onSubmit={kirimData} className="relative grid gap-5">
       <SegmentedControl
         options={JENIS}
         value={type}
@@ -246,22 +249,19 @@ function FormTransaksi({
         autoFocus
       />
 
-      <div className="grid gap-2">
+      <div className="relative grid gap-2">
         <span className="text-label text-fg-muted">Kategori</span>
         <ChipGroup
           label="Kategori"
           items={items}
           value={categoryId}
+          bergiliran={gantian}
           onChange={(v) => {
             setCategoryId(v);
             bersihkan('category_id');
           }}
         />
-        {errors.category_id ? (
-          <p role="alert" className="text-caption text-danger">
-            {errors.category_id}
-          </p>
-        ) : null}
+        <PesanGalat teks={errors.category_id} />
       </div>
 
       <TextInput
@@ -277,7 +277,7 @@ function FormTransaksi({
         error={errors.note}
       />
 
-      <div className="grid gap-2">
+      <div className="relative grid gap-2">
         <span className="text-label text-fg-muted">Tanggal</span>
         <DateChipGroup
           value={date}
@@ -287,22 +287,10 @@ function FormTransaksi({
             bersihkan('date');
           }}
         />
-        {errors.date ? (
-          <p role="alert" className="text-caption text-danger">
-            {errors.date}
-          </p>
-        ) : null}
+        <PesanGalat teks={errors.date} />
       </div>
 
-      {galat ? (
-        <p
-          role="alert"
-          className="flex items-center gap-1.5 text-caption text-danger"
-        >
-          <Icon name="peringatan" size={16} />
-          {galat}
-        </p>
-      ) : null}
+      <PesanGalat teks={galat} />
 
       {bolehHapus ? (
         <div className="flex gap-2">

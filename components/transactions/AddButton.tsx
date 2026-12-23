@@ -5,7 +5,7 @@ import { useTransactionSheet } from './TransactionSheetContext';
 
 // Tombol tambah di tengah bottom nav.
 export function AddButton() {
-  const { openAdd, addButtonRef } = useTransactionSheet();
+  const { openAdd, addButtonRef, tambahTerbuka } = useTransactionSheet();
 
   return (
     <button
@@ -14,8 +14,9 @@ export function AddButton() {
       onClick={openAdd}
       aria-label="Tambah transaksi"
       aria-haspopup="dialog"
+      aria-expanded={tambahTerbuka}
       className={[
-        'grid h-(--add-btn) w-(--add-btn) place-items-center rounded-control',
+        'k-tambah grid h-(--add-btn) w-(--add-btn) place-items-center rounded-control',
         'bg-brand text-on-brand',
         'transition-[scale_var(--spring-snappy-dur)_var(--spring-snappy),background-color_var(--dur-instant)_linear]',
         'hover:bg-brand-hover active:scale-(--press-scale) active:bg-brand-pressed',

@@ -250,7 +250,9 @@ function TentangAnalisis({ quota }: { quota: InsightQuota }) {
         </div>
 
         {remaining === 0 ? (
-          <p className="text-caption text-fg-muted">Jatah kembali besok.</p>
+          <p className="k-mask text-caption text-fg-muted">
+            <span className="k-naik">Jatah kembali besok.</span>
+          </p>
         ) : null}
       </div>
 

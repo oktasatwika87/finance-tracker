@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 /* =========================================================================
-   TOKEN — satu tema gelap.
+   TOKEN: satu tema gelap.
    Nilai mentah di :root, utility Tailwind dibuat lewat @theme inline.
    ========================================================================= */
 :root {
-  /* Permukaan bertingkat: canvas → surface → surface-raised → surface-high */
+  /* Permukaan bertingkat: canvas, surface, surface-raised, surface-high */
   --canvas: #070b14;
   --surface: #0e1420;
   --surface-raised: #151d2c;
@@ -277,7 +277,7 @@
 }
 
 /* =========================================================================
-   GERAK — keyframes CSS buat animasi yang jalan sendiri.
+   GERAK: keyframes CSS buat animasi yang jalan sendiri.
    Animasi yang digerakkan state pakai motion/react (lihat lib/motion.ts).
    Hanya transform dan opacity yang dianimasikan, kecuali stroke-dashoffset
    buat garis yang menggambar.
@@ -285,9 +285,12 @@
 @layer components {
   @keyframes k-in-up { from { opacity: 0; transform: translateY(var(--shift-md)); } }
   @keyframes k-in-up-sm { from { opacity: 0; transform: translateY(var(--shift-sm)); } }
-  @keyframes k-in-down { from { opacity: 0; transform: translateY(calc(-1 * var(--shift-sm))); } }
   @keyframes k-in-left { from { opacity: 0; transform: translateX(calc(-1 * var(--shift-lg))); } }
   @keyframes k-in-right { from { opacity: 0; transform: translateX(var(--shift-lg)); } }
+  @keyframes k-in-atas { from { opacity: 0; transform: translateY(calc(-1 * var(--shift-lg))); } }
+  @keyframes k-in-bawah { from { opacity: 0; transform: translateY(var(--shift-lg)); } }
+  @keyframes k-turun { from { opacity: 0; transform: translateY(-8px); } }
+  @keyframes k-naik-penuh { from { transform: translateY(100%); } }
   @keyframes k-fade { from { opacity: 0; } }
   @keyframes k-fade-out { to { opacity: 0; } }
   @keyframes k-mask-up { from { transform: translateY(105%); } }
@@ -305,11 +308,9 @@
   @keyframes k-spin { to { transform: rotate(360deg); } }
   @keyframes k-skeleton { 50% { opacity: 0.5; } }
 
-  /* Animasi masuk saat dimuat: dipasang di wrapper, jeda = --i × stagger-card */
+  /* Animasi masuk saat dimuat: dipasang di wrapper, jeda = --i kali stagger-card */
   .k-enter { animation: k-in-up var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
   .k-enter-left { animation: k-in-left var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
-  .k-enter-right { animation: k-in-right var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
-  .k-enter-down { animation: k-in-down var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
 
   /* ---------- Halaman auth ---------- */
   /* Isi form masuk satu-satu, urut dari judul sampai tautan. */
@@ -358,8 +359,28 @@
   .k-mask { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.14em; }
   .k-mask__in { display: inline-block; animation: k-mask-up var(--dur-enter) var(--ease-out) both; animation-delay: calc(var(--i, 0) * var(--stagger-card)); }
 
+  /* Teks yang baru berganti (label bulan, jumlah) naik dari balik mask. */
+  .k-naik { display: inline-block; animation: k-mask-up var(--dur-smooth) var(--ease-out) backwards; }
+  /* Pesan salah: naik dari balik mask, atau turun sedikit di bawah nominal. */
+  .k-pesan { display: inline-block; animation: k-mask-up var(--dur-base) var(--ease-out) backwards; }
+  .k-pesan-turun { animation: k-turun var(--dur-base) var(--ease-out) backwards; }
+
+  /* Daerah sentuh tombol kecil dilebarkan sampai minimal 44px tanpa
+     mengubah ukuran yang kelihatan. */
+  .k-sentuh { position: relative; }
+  .k-sentuh::before { content: ""; position: absolute; inset: -5px; }
+
+  /* Ikon tambah berputar jadi silang selama sheet tambah terbuka. */
+  .k-tambah svg { transition: rotate var(--spring-smooth-dur) var(--spring-smooth); }
+  .k-tambah[aria-expanded="true"] svg { rotate: 45deg; }
+
+  /* Bottom nav naik dari bawah, sekali waktu aplikasi dibuka. */
+  .k-nav-masuk { animation: k-naik-penuh var(--spring-smooth-dur) var(--spring-smooth) backwards; }
+
+  /* Chip kategori waktu jenis transaksinya diganti. */
+  .k-chip-masuk { animation: k-in-left var(--dur-smooth) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--stagger-item)); }
+
   .k-fade { animation: k-fade var(--dur-fast) var(--ease-out) both; }
-  .k-fade-out { animation: k-fade-out var(--dur-fast) var(--ease-in) both; }
 
   /* Bar dan garis siap digeser. Geraknya nyala pas kartunya kelihatan,
      lihat blok Dashboard di bawah. */
@@ -389,9 +410,16 @@
     animation-delay: calc(var(--i, 0) * var(--stagger-card));
   }
   /* Dari tab lain: seluruh isi masuk 24px dari arah tab, 400ms, tanpa
-     jeda per baris. */
-  .k-masuk-kiri { animation: k-in-left var(--dur-smooth) var(--ease-out) both; }
-  .k-masuk-kanan { animation: k-in-right var(--dur-smooth) var(--ease-out) both; }
+     jeda per baris. Di sidebar menunya tegak, jadi arahnya atas-bawah. */
+  .k-masuk-kiri { animation: k-in-left var(--dur-smooth) var(--ease-out) backwards; }
+  .k-masuk-kanan { animation: k-in-right var(--dur-smooth) var(--ease-out) backwards; }
+  @media (min-width: 768px) {
+    .k-masuk-kiri { animation-name: k-in-atas; }
+    .k-masuk-kanan { animation-name: k-in-bawah; }
+  }
+  /* Ganti bulan: daftarnya masuk dari arah panah, di semua lebar layar. */
+  .k-geser-kiri { animation: k-in-left var(--dur-smooth) var(--ease-out) backwards; }
+  .k-geser-kanan { animation: k-in-right var(--dur-smooth) var(--ease-out) backwards; }
   /* Di desktop daftar masuk sebagai satu kesatuan, kolom kanan menyusul
      60ms kemudian. */
   @media (min-width: 1024px) {
@@ -426,6 +454,19 @@
   .k-muncul .k-chart-draw { animation: k-draw var(--dur-draw) var(--ease-out) both; animation-delay: 250ms; }
   .k-muncul .k-chart-masuk { animation: k-fade var(--dur-draw) var(--ease-out) both; animation-delay: 250ms; }
   .k-muncul .k-chart-lama { animation: k-fade var(--dur-smooth) var(--ease-out) both; animation-delay: 200ms; }
+  /* Angka utama naik dari balik mask, kalimat di bawahnya menyusul. */
+  .k-muncul .k-stat-angka { animation: k-mask-up var(--dur-enter) var(--ease-out) backwards; animation-delay: calc(var(--mulai) + 60ms); }
+  .k-muncul .k-stat-teks { animation: k-in-up var(--dur-enter) var(--ease-out) backwards; animation-delay: calc(var(--mulai) + 120ms); }
+  /* Baris di dalam kartu ikut berjeda, desktop saja. */
+  @media (min-width: 1024px) {
+    .k-muncul .k-baris {
+      animation: k-in-up-sm var(--dur-enter) var(--ease-out) backwards;
+      animation-delay: calc(var(--mulai) + 60ms + var(--d, 0) * var(--stagger-item));
+    }
+  }
+  /* Garis bantu dan tanggalnya waktu chart disentuh. */
+  .k-bantu { opacity: 0; transition: opacity var(--dur-fast) var(--ease-in); }
+  .k-bantu.is-aktif { opacity: 1; transition: none; }
   .k-muncul .k-dot-in { animation: k-dot-in var(--spring-snappy-dur) var(--spring-snappy) both; animation-delay: 950ms; }
 
   /* ---------- Bar yang nilainya bisa berubah ---------- */
@@ -590,7 +631,7 @@
 }
 
 /* =========================================================================
-   ILUSTRASI — enam gambar garis di kanvas 160 kali 120.
+   ILUSTRASI: enam gambar garis di kanvas 160 kali 120.
    Gerak hanya transform, opacity, dan stroke-dashoffset. Class `is-play`
    pada akar svg menyalakan putarannya; tanpa class itu tampil sebagai
    frame poster.
@@ -729,7 +770,7 @@
 }
 
 /* =========================================================================
-   GERAK DIKURANGI — transform dan geser hilang, opacity tetap.
+   GERAK DIKURANGI: transform dan geser hilang, opacity tetap.
    Spinner tetap berputar karena dia nunjukin proses, bukan hiasan.
    ========================================================================= */
 @media (prefers-reduced-motion: reduce) {
@@ -740,8 +781,6 @@
 
   .k-enter,
   .k-enter-left,
-  .k-enter-right,
-  .k-enter-down,
   .k-muncul,
   .acc-enter,
   .k-trx-judul,
@@ -757,9 +796,25 @@
   .k-trx-baris,
   .k-mask__in,
   .k-reveal__line,
-  .k-stage__line.is-in {
+  .k-stage__line.is-in,
+  .k-naik,
+  .k-pesan,
+  .k-pesan-turun,
+  .k-nav-masuk,
+  .k-chip-masuk,
+  .k-geser-kiri,
+  .k-geser-kanan,
+  .k-muncul .k-stat-angka,
+  .k-muncul .k-stat-teks,
+  .k-muncul .k-baris {
     animation-name: k-fade !important;
     animation-duration: var(--dur-fast) !important;
+  }
+  .k-stage__line.is-out {
+    animation-name: k-fade-out !important;
+  }
+  .k-tambah svg {
+    transition: none;
   }
 
   .auth-enter,

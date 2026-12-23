@@ -310,8 +310,10 @@ export function AnalysisPanel({
           <Kisi mode="static" activeDays={activeDays} />
           <div className="grid min-w-0 flex-1 gap-1">
             <p className="text-body text-fg-muted">
-              <b className="mr-0.5 text-heading font-semibold tabular-nums text-fg">
-                {count}
+              <b className="mr-0.5 inline-block overflow-hidden align-bottom text-heading font-semibold tabular-nums text-fg">
+                <span key={count} className="k-naik">
+                  {count}
+                </span>
               </b>
               dari minimal {min} transaksi
             </p>
@@ -374,7 +376,7 @@ export function AnalysisPanel({
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
           <Icon name="analisis" size={18} />
         </span>
-        <h3 className="flex-1 text-title">Analisis</h3>
+        <h2 className="flex-1 text-title">Analisis</h2>
         {meta ? (
           <motion.span
             key={state}

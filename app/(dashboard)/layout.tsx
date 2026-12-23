@@ -38,7 +38,9 @@ export default async function DashboardLayout({
               <div className="flex min-w-0 flex-1 flex-col">
                 <AppHeader email={email} />
 
-                <main className="min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8">
+                {/* Isi yang masuk dari kanan sempat lewat tepi layar. Dipotong
+                    pakai clip, bukan hidden, biar header tanggal tetap nempel. */}
+                <main className="min-w-0 flex-1 overflow-x-clip pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-8">
                   <div className="mx-auto grid w-full max-w-(--content-max) grid-cols-[minmax(0,1fr)] [&>*]:min-w-0">
                     {children}
                   </div>

@@ -48,12 +48,12 @@ export function Card({
     >
       {hasHead ? (
         <div className="flex items-center justify-between gap-3 min-h-8 mb-3">
-          <h3 className="flex items-center gap-2 text-title">
+          <h2 className="flex items-center gap-2 text-title">
             {icon ? (
               <Icon name={icon} size={18} className="text-fg-muted" />
             ) : null}
             {title}
-          </h3>
+          </h2>
           {action}
         </div>
       ) : null}

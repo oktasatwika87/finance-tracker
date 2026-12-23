@@ -79,7 +79,7 @@ export function SegmentedControl({
             disabled={disabled}
             onClick={() => onChange?.(o.value)}
             className={cn(
-              'relative rounded-inner px-3 text-body-strong whitespace-nowrap',
+              'k-sentuh relative rounded-inner px-3 text-body-strong whitespace-nowrap',
               'transition-colors duration-(--dur-instant)',
               active ? 'text-fg' : 'text-fg-muted',
               '[@media(hover:hover)]:hover:text-fg',

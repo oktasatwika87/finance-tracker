@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { TransactionRow } from '@/components/ui/TransactionRow';
 import { useTransactionSheet } from '@/components/transactions/TransactionSheetContext';
+import { cn } from '@/lib/cn';
 import { formatDay, shiftDay } from '@/lib/format';
 import type { Transaction } from '@/types';
 
@@ -32,6 +34,9 @@ export function TransaksiTerbaruCard({
 }) {
   const { openEdit, lastSavedId, setLastSavedId } = useTransactionSheet();
   const kemarin = shiftDay(today, -1);
+  // Yang ikut gerak masuk cuma baris dari awal. Baris baru punya geraknya
+  // sendiri.
+  const [awal] = useState(() => new Set(items.map((item) => item.id)));
 
   // Baris baru baru ada setelah data selesai dimuat ulang, jadi sorotan
   // cuma dihitung kalau baris itu sudah kelihatan di daftar.
@@ -54,7 +59,7 @@ export function TransaksiTerbaruCard({
       action={
         <Link
           href="/transactions"
-          className="inline-flex h-(--control-s) items-center gap-1 rounded-control px-3 text-label font-semibold text-fg transition-colors hover:bg-surface-raised"
+          className="k-sentuh inline-flex h-(--control-s) items-center gap-1 rounded-control px-3 text-label font-semibold text-fg transition-colors hover:bg-surface-raised"
         >
           Lihat semua
           <Icon name="kanan" size={16} />
@@ -75,7 +80,14 @@ export function TransaksiTerbaruCard({
           return (
             // Baris ke-5 disembunyikan di HP lewat class, bukan render
             // terpisah, biar urutan DOM sama di semua lebar layar.
-            <div key={item.id} className={i === 4 ? 'hidden lg:block' : undefined}>
+            <div
+              key={item.id}
+              className={cn(
+                i === 4 && 'hidden lg:block',
+                awal.has(item.id) && 'k-baris',
+              )}
+              style={{ '--d': i } as CSSProperties}
+            >
               <TransactionRow
                 tx={{
                   id: item.id,

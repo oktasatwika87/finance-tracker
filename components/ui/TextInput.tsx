@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { cn } from '@/lib/cn';
 import { shake, snappy } from '@/lib/motion';
 import { Icon, type IconName } from './Icon';
+import { PesanGalat } from './PesanGalat';
 
 export type TextInputProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -55,7 +56,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
         : undefined;
 
     return (
-      <div className={cn('grid content-start gap-2', className)}>
+      <div className={cn('relative grid content-start gap-2', className)}>
         {label ? (
           <label htmlFor={id} className="text-label text-fg-muted">
             {label}
@@ -92,16 +93,8 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
           {end}
         </div>
 
-        {error ? (
-          <p
-            id={`${id}-error`}
-            role="alert"
-            className="flex items-center gap-1.5 text-caption text-danger"
-          >
-            <Icon name="peringatan" size={16} />
-            {error}
-          </p>
-        ) : hint ? (
+        <PesanGalat id={`${id}-error`} teks={error} />
+        {hint && !error ? (
           <p id={`${id}-hint`} className="text-caption text-fg-muted">
             {hint}
           </p>
@@ -144,7 +137,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, TextInputProps>(
               setShow((v) => !v);
               internalRef.current?.focus();
             }}
-            className="grid size-9 shrink-0 place-items-center rounded-inner text-fg-muted transition-colors duration-(--dur-instant) [@media(hover:hover)]:hover:bg-surface-raised [@media(hover:hover)]:hover:text-fg"
+            className="k-sentuh grid size-9 shrink-0 place-items-center rounded-inner text-fg-muted transition-colors duration-(--dur-instant) [@media(hover:hover)]:hover:bg-surface-raised [@media(hover:hover)]:hover:text-fg"
           >
             <motion.span
               key={show ? 'sembunyi' : 'lihat'}

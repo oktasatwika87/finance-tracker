@@ -1,8 +1,8 @@
-// Pemetaan kategori → emoji + warna token. Hardcoded di kode (bukan DB)
+// Pemetaan kategori ke emoji + warna token. Hardcoded di kode (bukan DB)
 // karena di tahap ini masih murni urusan tampilan dan user belum bisa
 // kostumisasi. Saat fitur custom kategori jalan, pindah ke kolom DB.
 //
-// Palet warna mengikuti kategori, bukan urutan/ranking — kategori yang
+// Palet warna mengikuti kategori, bukan urutan/ranking, kategori yang
 // sama selalu berwarna sama di semua tempat (dashboard, list transaksi,
 // form, dll).
 //
@@ -14,7 +14,7 @@
 // "Lainnya" pakai chip netral dengan 📦. null = "Tanpa Kategori" dan
 // kategori buatan sendiri pakai chip netral dengan 🏷️.
 
-// Nada warna kategori: 1–7 = cat-1..cat-7, 'income' = brand-soft,
+// Nada warna kategori: 1-7 = cat-1..cat-7, 'income' = brand-soft,
 // 'neutral' = surface-high.
 export type CategoryTone = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 'income' | 'neutral';
 
@@ -111,7 +111,7 @@ export function getCategoryStyle(
     return INCOME_MAP[categoryName] ?? { ...INCOME_GREEN, emoji: '💼' };
   }
 
-  // expense atau null → coba expense map, kalau gak ketemu fallback netral
+  // expense atau null: coba expense map, kalau gak ketemu fallback netral
   return EXPENSE_MAP[categoryName] ?? NEUTRAL_STYLE;
 }
 

@@ -3,7 +3,7 @@
 // ke-reset.
 //
 // Arah animasi dibaca dari NavDirectionProvider di layout: 'awal' saat
-// aplikasi dibuka, k-enter-right atau k-enter-left kalau pindah tab ke
+// aplikasi dibuka, k-masuk-kanan atau k-masuk-kiri kalau pindah tab ke
 // kanan atau ke kiri. Render server dan render pertama client selalu
 // 'awal', jadi hydration aman.
 import { TransisiHalaman } from '@/components/layout/NavDirection';

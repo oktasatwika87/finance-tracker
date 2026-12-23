@@ -1,15 +1,15 @@
-// Service worker untuk Finance Tracker. Strategi:
+// Service worker Keuanganku. Strategi:
 // - Install: cache static shell aja (offline fallback, manifest, icon).
 // - Activate: hapus cache lama.
 // - Fetch:
-//   * _next/static/* dan icon → cache-first (asset immutable).
-//   * Navigasi HTML → network-first, fallback cache, fallback terakhir ke /offline.
-//   * Lainnya → passthrough network.
+//   * _next/static/* dan icon: cache-first (asset immutable).
+//   * Navigasi HTML: network-first, fallback cache, fallback terakhir ke /offline.
+//   * Lainnya: passthrough network.
 //
-// Catatan: SW ini gak ngecache response API (Supabase/Gemini) — data
+// Catatan: SW ini gak ngecache response API (Supabase/Gemini), data
 // realtime harus fresh, jadi biarin network handle.
 //
-// Precache sengaja HANYA static shell — bukan halaman aplikasi.
+// Precache sengaja HANYA static shell, bukan halaman aplikasi.
 // /dashboard, /transactions, /insights dilindungi auth; kalau
 // di-precache sebelum user login, fetch-nya bakal ke-redirect ke
 // /login dan yang ke-cache jadi konten halaman login, bukan
@@ -110,7 +110,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Gak intercept cross-origin — biarin browser handle (misal Google Fonts).
+  // Gak intercept cross-origin, biarin browser handle (misal Google Fonts).
   if (url.origin !== self.location.origin) return;
 
   // Static asset: cache-first.

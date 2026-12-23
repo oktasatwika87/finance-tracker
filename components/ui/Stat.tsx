@@ -42,18 +42,26 @@ export function Stat({
           className="my-1"
         />
       ) : (
-        <AnimatedNumber
-          value={value}
-          spring="snappy"
-          className={cn(
-            'font-semibold',
-            size === 'l' ? 'text-display' : 'text-heading',
-          )}
-        />
+        // Angka utama naik dari balik mask waktu kartunya pertama muncul.
+        <span className={size === 'l' ? 'k-mask' : undefined}>
+          <AnimatedNumber
+            value={value}
+            spring="snappy"
+            className={cn(
+              'font-semibold',
+              size === 'l' ? 'k-stat-angka text-display' : 'text-heading',
+            )}
+          />
+        </span>
       )}
 
       {delta && !loading ? (
-        <span className="inline-flex items-center gap-1.5 text-caption text-fg-muted">
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 text-caption text-fg-muted',
+            size === 'l' && 'k-stat-teks',
+          )}
+        >
           {direction === 'down' ? (
             <Icon name="turun" size={16} className="text-income" />
           ) : direction === 'up' ? (
@@ -64,7 +72,14 @@ export function Stat({
       ) : null}
 
       {note && !loading ? (
-        <span className="text-caption text-fg-muted">{note}</span>
+        <span
+          className={cn(
+            'text-caption text-fg-muted',
+            size === 'l' && 'k-stat-teks',
+          )}
+        >
+          {note}
+        </span>
       ) : null}
 
       {loading ? <Skeleton width={180} height={14} radius="xs" /> : null}

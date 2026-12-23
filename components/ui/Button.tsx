@@ -32,7 +32,7 @@ const VARIANT: Record<ButtonVariant, string> = {
 const SIZE: Record<ButtonSize, string> = {
   l: 'h-(--control-l) px-5 text-input font-semibold',
   m: 'h-(--control-m) px-4 text-body-strong',
-  s: 'h-(--control-s) px-3 text-label font-semibold',
+  s: 'k-sentuh h-(--control-s) px-3 text-label font-semibold',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(

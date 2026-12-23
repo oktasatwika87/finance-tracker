@@ -10,7 +10,7 @@ export function CategoryIcon({
   type,
   size = 40,
   // Ring border tipis di sekitar chip untuk kategori netral (Tanpa
-  // Kategori / Lainnya / custom) — kasih sedikit definisi tanpa
+  // Kategori / Lainnya / custom), kasih sedikit definisi tanpa
   // nge-rugi-kan efek warna di kategori lain.
   ring = false,
 }: {

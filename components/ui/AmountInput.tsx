@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { formatAngka } from '@/lib/format';
 import { shake } from '@/lib/motion';
-import { Icon } from './Icon';
+import { PesanGalat } from './PesanGalat';
 
 export type AmountInputProps = {
   id?: string;
@@ -55,13 +55,15 @@ export function AmountInput({
   }, [shakeKey]);
 
   return (
-    <div className={cn('grid justify-items-center gap-2', className)}>
+    <div className={cn('relative grid justify-items-center gap-2', className)}>
       <label htmlFor={id} className="text-label text-fg-muted">
         {label}
       </label>
 
       <div
         ref={rowRef}
+        // Angkanya sempit waktu kosong, jadi seluruh baris bisa diketuk.
+        onClick={() => inputRef.current?.focus()}
         className="relative flex w-full max-w-full items-baseline justify-center gap-2"
       >
         <span className="text-heading font-semibold text-fg-muted">Rp</span>
@@ -110,25 +112,16 @@ export function AmountInput({
       >
         <span
           className={cn(
-            'absolute inset-0 origin-center scale-x-0 bg-brand',
+            'absolute inset-0 origin-center',
+            error ? 'bg-danger' : 'bg-brand',
             'transition-transform duration-(--spring-smooth-dur) ease-(--spring-smooth)',
             'motion-reduce:transition-none',
-            (focus || error) && 'scale-x-100',
-            error && 'bg-danger',
+            focus || error ? 'scale-x-100' : 'scale-x-0',
           )}
         />
       </span>
 
-      {error ? (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          className="flex items-center gap-1.5 text-caption text-danger"
-        >
-          <Icon name="peringatan" size={16} />
-          {error}
-        </p>
-      ) : null}
+      <PesanGalat id={`${id}-error`} teks={error} turun />
     </div>
   );
 }

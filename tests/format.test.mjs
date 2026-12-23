@@ -1,7 +1,7 @@
 // Test untuk lib/format.ts.
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatRupiah, shiftDay } from '../lib/format.ts';
+import { formatRupiah, shiftDay, formatRelatif } from '../lib/format.ts';
 
 // Intl id-ID memakai spasi tak putus di antara "Rp" dan angka. Samakan
 // dulu jadi spasi biasa supaya perbandingan tidak bergantung versi ICU.
@@ -36,4 +36,14 @@ describe('formatRupiah', () => {
   test('tanpa desimal, dibulatkan ke rupiah terdekat', () => {
     assert.equal(rapikanSpasi(formatRupiah(1234.5)), 'Rp 1.235');
   });
+});
+
+test('formatRelatif memilih satuan terbesar', () => {
+  const sekarang = Date.parse('2026-10-17T12:00:00Z');
+  const lalu = (detik) => new Date(sekarang - detik * 1000).toISOString();
+  assert.equal(formatRelatif(lalu(20), sekarang), 'baru saja');
+  assert.equal(formatRelatif(lalu(5 * 60), sekarang), '5 menit yang lalu');
+  assert.equal(formatRelatif(lalu(3 * 3600), sekarang), '3 jam yang lalu');
+  assert.equal(formatRelatif(lalu(86400), sekarang), 'kemarin');
+  assert.equal(formatRelatif(lalu(10 * 86400), sekarang), '10 hari yang lalu');
 });

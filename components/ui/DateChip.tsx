@@ -11,6 +11,8 @@ export type DateChipProps = {
   icon?: IconName;
   selected?: boolean;
   onClick?: () => void;
+  /** toggle: pilihan di luar radiogroup. hapus: chip yang hilang saat ditekan. */
+  peran?: 'radio' | 'toggle' | 'hapus';
   /** Tabindex ngambang dipakai DateChipGroup, jangan diisi manual. */
   tabIndex?: number;
   className?: string;
@@ -20,25 +22,36 @@ export type DateChipProps = {
 // logika pilih tanggal ada di DateChipGroup.
 export const DateChip = forwardRef<HTMLButtonElement, DateChipProps>(
   function DateChip(
-    { label, icon, selected = false, onClick, tabIndex, className },
+    {
+      label,
+      icon,
+      selected = false,
+      onClick,
+      peran = 'radio',
+      tabIndex,
+      className,
+    },
     ref,
   ) {
     return (
       <button
         ref={ref}
         type="button"
-        role="radio"
-        aria-checked={selected}
+        role={peran === 'radio' ? 'radio' : undefined}
+        aria-checked={peran === 'radio' ? selected : undefined}
+        aria-pressed={peran === 'toggle' ? selected : undefined}
+        aria-label={peran === 'hapus' ? `Hapus filter ${label}` : undefined}
         tabIndex={tabIndex}
         onClick={onClick}
         className={cn(
-          'inline-flex h-(--control-s) items-center gap-2 rounded-full border border-line-strong px-3',
+          'inline-flex h-(--control-s) items-center gap-2 rounded-full border px-3',
           'text-body whitespace-nowrap',
-          'transition-[transform_var(--spring-snappy-dur)_var(--spring-snappy),background-color_var(--dur-instant)_linear,border-color_var(--dur-instant)_linear]',
+          'transition-[scale_var(--spring-snappy-dur)_var(--spring-snappy),background-color_var(--dur-instant)_linear,border-color_var(--dur-instant)_linear]',
           'motion-reduce:transition-colors',
-          '[@media(hover:hover)]:hover:bg-surface-high',
           'active:scale-(--press-scale) motion-reduce:active:scale-100',
-          selected && 'border-brand bg-brand-soft',
+          selected
+            ? 'border-brand bg-brand-soft'
+            : 'border-line-strong [@media(hover:hover)]:hover:bg-surface-high',
           className,
         )}
       >

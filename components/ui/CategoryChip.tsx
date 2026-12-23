@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useRef } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import {
   getCategoryChip,
@@ -18,9 +18,12 @@ export type CategoryChipProps = {
   type?: 'income' | 'expense';
   selected?: boolean;
   onClick?: () => void;
+  /** toggle: pilihan yang bisa dilepas lagi, di luar radiogroup. */
+  peran?: 'radio' | 'toggle';
   /** Tabindex ngambang dipakai ChipGroup, jangan diisi manual. */
   tabIndex?: number;
   className?: string;
+  style?: CSSProperties;
 };
 
 function resolveChip(
@@ -59,7 +62,16 @@ export const CategoryChip = forwardRef<
   HTMLButtonElement,
   CategoryChipProps
 >(function CategoryChip(
-  { category, type, selected = false, onClick, tabIndex, className },
+  {
+    category,
+    type,
+    selected = false,
+    onClick,
+    peran = 'radio',
+    tabIndex,
+    className,
+    style,
+  },
   ref,
 ) {
   const chip = resolveChip(category, type);
@@ -68,18 +80,21 @@ export const CategoryChip = forwardRef<
     <button
       ref={ref}
       type="button"
-      role="radio"
-      aria-checked={selected}
+      role={peran === 'radio' ? 'radio' : undefined}
+      aria-checked={peran === 'radio' ? selected : undefined}
+      aria-pressed={peran === 'toggle' ? selected : undefined}
       tabIndex={tabIndex}
       onClick={onClick}
+      style={style}
       className={cn(
-        'inline-flex h-(--control-s) items-center gap-2 rounded-full border border-line-strong',
+        'inline-flex h-(--control-s) items-center gap-2 rounded-full border',
         'pl-1.5 pr-3 text-body whitespace-nowrap',
-        'transition-[transform_var(--spring-snappy-dur)_var(--spring-snappy),background-color_var(--dur-instant)_linear,border-color_var(--dur-instant)_linear]',
+        'transition-[scale_var(--spring-snappy-dur)_var(--spring-snappy),background-color_var(--dur-instant)_linear,border-color_var(--dur-instant)_linear]',
         'motion-reduce:transition-colors',
-        '[@media(hover:hover)]:hover:bg-surface-high',
         'active:scale-(--press-scale) motion-reduce:active:scale-100',
-        selected && 'border-brand bg-brand-soft',
+        selected
+          ? 'border-brand bg-brand-soft'
+          : 'border-line-strong [@media(hover:hover)]:hover:bg-surface-high',
         className,
       )}
     >
@@ -104,6 +119,8 @@ export type ChipGroupProps = {
   /** Nama kategori yang terpilih. */
   value?: string | null;
   onChange?: (name: string) => void;
+  /** Chip masuk dari kiri satu-satu waktu isi grupnya berganti. */
+  bergiliran?: boolean;
   children?: ReactNode;
   className?: string;
 };
@@ -115,6 +132,7 @@ export function ChipGroup({
   items,
   value,
   onChange,
+  bergiliran = false,
   children,
   className,
 }: ChipGroupProps) {
@@ -158,6 +176,8 @@ export function ChipGroup({
           selected={item.name === value}
           tabIndex={i === index ? 0 : -1}
           onClick={() => onChange?.(item.name)}
+          className={bergiliran ? 'k-chip-masuk' : undefined}
+          style={{ '--i': i } as CSSProperties}
         />
       ))}
       {children}

@@ -1,3 +1,5 @@
+import { formatBulan } from './format.ts';
+
 export function getTimezone(): string {
   return process.env.APP_TIMEZONE ?? 'Asia/Jakarta';
 }
@@ -35,7 +37,7 @@ function yearMonthInTz(date: Date, tz: string): { year: number; month: number } 
 }
 
 // Hitung start & end (YYYY-MM-DD) dari bulan tertentu relatif bulan
-// sekarang di APP_TIMEZONE. monthsAgo=0 → bulan ini, 1 → bulan lalu, dll.
+// sekarang di APP_TIMEZONE. monthsAgo 0 = bulan ini, 1 = bulan lalu, dll.
 export function getMonthRange(monthsAgo: number = 0): { start: string; end: string } {
   const tz = getTimezone();
   const { year, month } = yearMonthInTz(new Date(), tz);
@@ -88,14 +90,10 @@ export function getTodayRangeInTz(tz?: string): { startIso: string; endIso: stri
 }
 
 // n bulan terakhir termasuk bulan ini, urut dari paling lama ke paling baru.
-// Pakai Intl.DateTimeFormat('id-ID') supaya label singkat kayak 'Sep', 'Okt'.
+// Labelnya nama bulan singkat, mis. 'Sep'.
 export function getLastNMonths(n: number): { key: string; label: string; start: string; end: string }[] {
   const tz = getTimezone();
   const { year: baseYear, month: baseMonth } = yearMonthInTz(new Date(), tz);
-  const labelFmt = new Intl.DateTimeFormat('id-ID', {
-    month: 'short',
-    timeZone: tz,
-  });
 
   const months: { key: string; label: string; start: string; end: string }[] = [];
   for (let i = n - 1; i >= 0; i--) {
@@ -111,12 +109,7 @@ export function getLastNMonths(n: number): { key: string; label: string; start: 
     const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const end = `${y}-${mm}-${String(lastDay).padStart(2, '0')}`;
 
-    // Mid-month UTC supaya aman dari DST edge-case ketika di-format di TZ.
-    const labelDate = new Date(Date.UTC(y, m - 1, 15));
-    const label = labelFmt.format(labelDate);
-    const key = `${y}-${mm}`;
-
-    months.push({ key, label, start, end });
+    months.push({ key: `${y}-${mm}`, label: formatBulan(start), start, end });
   }
   return months;
 }

@@ -27,6 +27,8 @@ type TransactionSheetValue = {
   categories: SheetCategory[];
   /** Buka sheet transaksi kosong. */
   openAdd: () => void;
+  /** Sheet tambah lagi terbuka, dipakai tombol tambah buat muter ikonnya. */
+  tambahTerbuka: boolean;
   /** Buka sheet buat ubah satu transaksi. */
   openEdit: (tx: Transaction, options?: OpenEditOptions) => void;
   /** Referensi tombol tambah, dipakai buat morph sheet dari tombolnya. */
@@ -157,16 +159,19 @@ export function TransactionSheetProvider({
     setLastSavedId(id);
   }, []);
 
+  const tambahTerbuka = open && mode?.kind === 'add';
+
   const value = useMemo(
     () => ({
       categories,
       openAdd,
+      tambahTerbuka,
       openEdit,
       addButtonRef,
       lastSavedId,
       setLastSavedId,
     }),
-    [categories, openAdd, openEdit, lastSavedId],
+    [categories, openAdd, tambahTerbuka, openEdit, lastSavedId],
   );
 
   return (

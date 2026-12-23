@@ -33,7 +33,7 @@ export function AnalisisRingkasCard({
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
           <Icon name="analisis" size={18} />
         </span>
-        <h3 className="flex-1 text-title">Analisis</h3>
+        <h2 className="flex-1 text-title">Analisis</h2>
         {waktu ? (
           <span className="text-caption text-fg-muted">{waktu}</span>
         ) : null}
@@ -63,7 +63,7 @@ function TautanBuka() {
   return (
     <Link
       href="/insights"
-      className="inline-flex h-(--control-s) items-center gap-1 rounded-control px-3 text-label font-semibold text-fg transition-colors hover:bg-surface-raised"
+      className="k-sentuh inline-flex h-(--control-s) items-center gap-1 rounded-control px-3 text-label font-semibold text-fg transition-colors hover:bg-surface-raised"
     >
       Buka analisis
       <Icon name="kanan" size={16} />

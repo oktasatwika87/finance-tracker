@@ -25,8 +25,8 @@ export function NavDirectionProvider({ children }: { children: ReactNode }) {
   const [arah, setArah] = useState<Arah>('awal');
 
   // Pathname berubah berarti pindah tab, jadi arah ikut dari tab asal ke
-  // tab tujuan. Perubahan state ini terjadi saat render, pola yang sama kayak React
-  // sendiri buat nyimpen nilai render sebelumnya.
+  // tab tujuan. State-nya diganti saat render, bukan lewat effect, biar arah
+  // yang lama gak sempat tampil.
   if (sebelum !== pathname) {
     const dari = sebelum === null ? -1 : indeks(sebelum);
     const ke = indeks(pathname);
@@ -41,45 +41,18 @@ export function useNavDirection(): Arah {
   return useContext(NavContext);
 }
 
-// Pembungkus isi halaman. Isi masuk dari arah tab tujuan.
+// Pembungkus isi halaman. Dari tab lain, isinya masuk dari arah tab tujuan:
+// kiri atau kanan di HP, atas atau bawah di desktop karena menunya tegak.
+// Waktu aplikasi baru dibuka pembungkusnya diam, soalnya tiap halaman sudah
+// punya gerak masuk sendiri.
 export function TransisiHalaman({ children }: { children: ReactNode }) {
   const arah = useNavDirection();
-  const pathname = usePathname();
-
-  // Dashboard punya intro sendiri: kartu masuk satu-satu. Kalau pembungkus
-  // juga bergerak, geraknya dobel. Transaksi, Analisis, dan Rekap juga
-  // begitu.
-  const diDashboard = pathname === '/dashboard';
-  const introSendiri = ['/transactions', '/insights', '/recap'].some((p) =>
-    pathname.startsWith(p),
-  );
-
-  // Dari tab lain, isinya masuk dari arah tab tanpa jeda per baris.
-  if (introSendiri) {
-    const kelas =
-      arah === 'kanan'
-        ? 'k-masuk-kanan'
-        : arah === 'kiri'
-          ? 'k-masuk-kiri'
-          : '';
-    return (
-      <div className={kelas} data-arah={arah}>
-        {children}
-      </div>
-    );
-  }
-
-  const kelas =
-    arah === 'kanan'
-      ? 'k-enter-right'
-      : arah === 'kiri'
-        ? 'k-enter-left'
-        : diDashboard
-          ? ''
-          : 'k-enter';
 
   return (
-    <div className={kelas} data-arah={arah}>
+    <div
+      className={arah === 'awal' ? undefined : `k-masuk-${arah}`}
+      data-arah={arah}
+    >
       {children}
     </div>
   );

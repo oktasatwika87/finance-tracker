@@ -41,8 +41,8 @@ export function MonthlyTrendChart({
         </span>
       </div>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
-        <div className="relative h-[220px] w-full">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(min-content,2fr)] lg:items-start">
+        <div aria-hidden className="relative h-[220px] w-full">
           {/* Sisa 24px di atas buat label sumbu, di bawah buat nama bulan. */}
           <div className="absolute inset-x-0 top-6 bottom-6">
             <div aria-hidden className="absolute inset-0">
@@ -55,7 +55,7 @@ export function MonthlyTrendChart({
               ))}
             </div>
 
-            {[1, 2, 3].map((k) => (
+            {(maks > 0 ? [1, 2, 3] : []).map((k) => (
               <span
                 key={k}
                 className="absolute left-0 mb-1 text-caption leading-4 text-fg-muted"
@@ -107,85 +107,92 @@ export function MonthlyTrendChart({
           </div>
         </div>
 
-        <table className="hidden w-full border-collapse lg:table">
-          <caption className="sr-only">
-            Pemasukan, pengeluaran, dan sisa per bulan
-          </caption>
-          <thead>
-            <tr>
-              <th
-                scope="col"
-                className="border-b border-line py-1.5 pr-3 text-left text-caption font-medium text-fg-muted"
-              >
-                Bulan
-              </th>
-              <th
-                scope="col"
-                className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
-              >
-                Pemasukan
-              </th>
-              <th
-                scope="col"
-                className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
-              >
-                Pengeluaran
-              </th>
-              <th
-                scope="col"
-                className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
-              >
-                Sisa
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((d, i) => {
-              const terakhir = i === data.length - 1;
-              const garis = terakhir ? '' : 'border-b border-line';
-              return (
-                <tr key={d.month}>
-                  <td
-                    className={cn(
-                      'py-1.5 pr-3 text-left text-body',
-                      garis,
-                      terakhir && 'font-semibold',
-                    )}
+        {/* Di HP tabelnya cuma buat pembaca layar. */}
+        <div className="sr-only lg:not-sr-only">
+          <table className="w-full border-collapse">
+            <caption className="sr-only">
+              Pemasukan, pengeluaran, dan sisa per bulan
+            </caption>
+            <thead>
+              <tr>
+                <th
+                  scope="col"
+                  className="border-b border-line py-1.5 pr-3 text-left text-caption font-medium text-fg-muted"
+                >
+                  Bulan
+                </th>
+                <th
+                  scope="col"
+                  className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
+                >
+                  Pemasukan
+                </th>
+                <th
+                  scope="col"
+                  className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
+                >
+                  Pengeluaran
+                </th>
+                <th
+                  scope="col"
+                  className="border-b border-line py-1.5 pl-3 text-right text-caption font-medium text-fg-muted"
+                >
+                  Sisa
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((d, i) => {
+                const terakhir = i === data.length - 1;
+                const garis = terakhir ? '' : 'border-b border-line';
+                return (
+                  <tr
+                    key={d.month}
+                    className="k-baris"
+                    style={{ '--d': i } as CSSProperties}
                   >
-                    {d.month}
-                  </td>
-                  <td
-                    className={cn(
-                      'py-1.5 pl-3 text-right text-body tabular-nums',
-                      garis,
-                      terakhir && 'font-semibold',
-                    )}
-                  >
-                    {formatRupiah(d.income)}
-                  </td>
-                  <td
-                    className={cn(
-                      'py-1.5 pl-3 text-right text-body tabular-nums',
-                      garis,
-                      terakhir && 'font-semibold',
-                    )}
-                  >
-                    {formatRupiah(d.expense)}
-                  </td>
-                  <td
-                    className={cn(
-                      'py-1.5 pl-3 text-right text-body tabular-nums',
-                      garis,
-                      terakhir && 'font-semibold',
-                    )}
-                  >
-                    {formatRupiah(d.income - d.expense)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    <td
+                      className={cn(
+                        'py-1.5 pr-3 text-left text-body',
+                        garis,
+                        terakhir && 'font-semibold',
+                      )}
+                    >
+                      {d.month}
+                    </td>
+                    <td
+                      className={cn(
+                        'py-1.5 pl-3 text-right text-body tabular-nums',
+                        garis,
+                        terakhir && 'font-semibold',
+                      )}
+                    >
+                      {formatRupiah(d.income)}
+                    </td>
+                    <td
+                      className={cn(
+                        'py-1.5 pl-3 text-right text-body tabular-nums',
+                        garis,
+                        terakhir && 'font-semibold',
+                      )}
+                    >
+                      {formatRupiah(d.expense)}
+                    </td>
+                    <td
+                      className={cn(
+                        'py-1.5 pl-3 text-right text-body tabular-nums',
+                        garis,
+                        terakhir && 'font-semibold',
+                      )}
+                    >
+                      {formatRupiah(d.income - d.expense)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {catatan ? (

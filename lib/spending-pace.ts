@@ -28,7 +28,7 @@ export type SpendingPoint = {
 
 export type SpendingPace = {
   points: SpendingPoint[];
-  // Bulan & tahun bulan lalu, buat label "dibanding 1–7 Sep".
+  // Bulan & tahun bulan lalu, buat label "dibanding 1-7 Sep".
   prevYear: number;
   prevMonth: number; // 1-12
   daysPrev: number;

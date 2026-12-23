@@ -19,7 +19,7 @@ import { NAV_ITEMS, isActive } from './nav-items';
 export function Sidebar({ email }: { email: string }) {
   const pathname = usePathname();
   const { openAccount } = useAccount();
-  const { openAdd } = useTransactionSheet();
+  const { openAdd, tambahTerbuka } = useTransactionSheet();
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-(--sidebar-w) shrink-0 flex-col gap-5 overflow-y-auto border-r border-line bg-canvas px-4 py-5 md:flex">
@@ -32,6 +32,9 @@ export function Sidebar({ email }: { email: string }) {
         size="m"
         icon="tambah"
         block
+        className="k-tambah"
+        aria-haspopup="dialog"
+        aria-expanded={tambahTerbuka}
         onClick={openAdd}
       >
         Tambah transaksi

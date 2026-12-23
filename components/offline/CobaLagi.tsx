@@ -84,10 +84,7 @@ export function CobaLagi() {
           >
             <Icon name="info" size={16} className="mt-px shrink-0" />
             <span className="k-mask">
-              <span
-                className="k-mask__in"
-                style={{ animationDuration: 'var(--dur-base)' }}
-              >
+              <span className="k-pesan">
                 Masih belum tersambung. Halaman ini dimuat ulang sendiri begitu
                 internet kembali.
               </span>

@@ -5,7 +5,7 @@ import type { MetadataRoute } from 'next';
 // langsung ke halaman utama setelah login. scope '/' supaya user bisa
 // navigate ke /transactions & /insights tanpa keluar scope PWA.
 //
-// File ini di-export sebagai default function — Next otomatis route
+// File ini di-export sebagai default function, Next otomatis route
 // hasil return-nya ke /manifest.webmanifest via MetadataRoute.
 export default function manifest(): MetadataRoute.Manifest {
   return {

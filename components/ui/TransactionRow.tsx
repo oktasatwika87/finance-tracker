@@ -6,6 +6,7 @@ import { animate, motion, useMotionValue } from 'motion/react';
 import { cn } from '@/lib/cn';
 import { formatRupiah } from '@/lib/format';
 import { DUR, easeIn, smooth, snappy } from '@/lib/motion';
+import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 import { CategoryIcon } from './CategoryIcon';
 import { Icon } from './Icon';
 
@@ -76,6 +77,7 @@ export function TransactionRow({
   const gesture = useRef<Gesture | null>(null);
   const moved = useRef(false);
 
+  const kurang = usePrefersReducedMotion();
   const x = useMotionValue(0);
   const [dragging, setDragging] = useState(false);
   const [armed, setArmed] = useState(false);
@@ -94,6 +96,11 @@ export function TransactionRow({
     const width = wrapRef.current?.offsetWidth ?? 320;
     setDragging(false);
     setArmed(false);
+    // animate() gak ikut MotionConfig, jadi gerak dikurangi dicek sendiri.
+    if (kurang) {
+      onDelete?.(tx);
+      return;
+    }
     animate(x, -width, { duration: DUR.fast / 1000, ease: easeIn }).then(
       () => {
         onDelete?.(tx);
@@ -168,7 +175,8 @@ export function TransactionRow({
 
     setDragging(false);
     setArmed(false);
-    animate(x, 0, snappy);
+    if (kurang) x.set(0);
+    else animate(x, 0, snappy);
   };
 
   const amount = income
@@ -198,7 +206,8 @@ export function TransactionRow({
             size={20}
             className={cn(
               'transition-transform duration-(--spring-snappy-dur) ease-(--spring-snappy)',
-              armed && 'scale-[1.15] -rotate-[8deg]',
+              'motion-reduce:transition-none',
+              armed && 'motion-safe:scale-[1.15] motion-safe:-rotate-[8deg]',
             )}
           />
           <span>{armed ? 'Lepas untuk hapus' : 'Hapus'}</span>
@@ -219,7 +228,6 @@ export function TransactionRow({
       >
         <button
           type="button"
-          aria-label={`${tx.title}, ${tx.category}, ${income ? 'pemasukan' : 'pengeluaran'} ${formatRupiah(tx.amount)}`}
           onClick={() => {
             // Baris yang digeser gak boleh kebuka.
             if (!moved.current) onOpen?.(tx);
@@ -254,6 +262,9 @@ export function TransactionRow({
               income ? 'text-income' : 'text-fg',
             )}
           >
+            <span className="sr-only">
+              {income ? 'pemasukan ' : 'pengeluaran '}
+            </span>
             {amount}
           </span>
         </button>

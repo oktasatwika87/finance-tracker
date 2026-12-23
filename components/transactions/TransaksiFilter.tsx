@@ -62,12 +62,13 @@ function ChipKategori({
   const { kategori } = useTransaksi();
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Kategori" className="flex flex-wrap gap-2">
       {kategori.map((k) => (
         <CategoryChip
           key={k.id}
           category={k.name}
           type={k.type}
+          peran="toggle"
           selected={k.id === nilai}
           onClick={() => onPilih(k.id === nilai ? null : k.id)}
         />
@@ -86,23 +87,31 @@ function ChipPeriode({
   onPilih: (v: Periode) => void;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div
+      role="group"
+      aria-label="Periode"
+      className="flex flex-wrap items-center gap-2"
+    >
       <DateChip
+        peran="toggle"
         label="Bulan ini"
         selected={nilai === 'bulan-ini'}
         onClick={() => onPilih('bulan-ini')}
       />
       <DateChip
+        peran="toggle"
         label="Bulan lalu"
         selected={nilai === 'bulan-lalu'}
         onClick={() => onPilih('bulan-lalu')}
       />
       <DateChip
+        peran="toggle"
         label="30 hari terakhir"
         selected={nilai === '30-hari'}
         onClick={() => onPilih('30-hari')}
       />
       <DateChip
+        peran="toggle"
         label="Pilih tanggal"
         icon="kalender"
         selected={nilai === 'tanggal'}
@@ -135,7 +144,7 @@ function FieldRentang({
           value={mulai}
           max={today}
           onChange={(e) => onMulai(e.target.value)}
-          className="h-(--control-s) rounded-inner border border-line-strong bg-surface-sunken px-2 text-body text-fg outline-none focus:border-brand"
+          className="h-(--control-m) min-w-0 rounded-inner border border-line-strong bg-surface-sunken px-2 text-body text-fg outline-none focus:border-brand focus:ring-1 focus:ring-brand"
         />
       </label>
       <label className="grid gap-1">
@@ -145,7 +154,7 @@ function FieldRentang({
           value={selesai}
           max={today}
           onChange={(e) => onSelesai(e.target.value)}
-          className="h-(--control-s) rounded-inner border border-line-strong bg-surface-sunken px-2 text-body text-fg outline-none focus:border-brand"
+          className="h-(--control-m) min-w-0 rounded-inner border border-line-strong bg-surface-sunken px-2 text-body text-fg outline-none focus:border-brand focus:ring-1 focus:ring-brand"
         />
       </label>
     </div>

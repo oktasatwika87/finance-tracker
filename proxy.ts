@@ -26,7 +26,7 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // PENTING: pakai getUser(), bukan getSession() — getUser() validasi ulang
+  // PENTING: pakai getUser(), bukan getSession(). getUser() validasi ulang
   // ke Supabase Auth server, getSession() cuma baca cookie tanpa validasi.
   const { data: { user } } = await supabase.auth.getUser()
 

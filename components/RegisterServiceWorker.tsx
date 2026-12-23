@@ -13,7 +13,7 @@ export function RegisterServiceWorker() {
     if (!('serviceWorker' in navigator)) return;
 
     // Di dev nama chunk /_next/static gak selalu berubah tiap edit, jadi
-    // SW (cache-first) bisa nyuapin JS lama → render client beda dari
+    // SW (cache-first) bisa nyuapin JS lama, render client beda dari
     // server (hydration mismatch). SW cuma dipasang di production; di dev
     // SW & cache sisa sebelumnya dibersihin.
     if (process.env.NODE_ENV !== 'production') {
@@ -37,7 +37,7 @@ export function RegisterServiceWorker() {
     }
 
     // Listener dipasang sekali: kalau ada SW waiting/activate baru,
-    // controllerchange fire → reload biar bundle baru kepake.
+    // controllerchange jalan, lalu reload biar bundle baru kepake.
     // Kunjungan pertama belum ada controller, tapi clients.claim() di sw.js
     // tetap bikin controllerchange fire. Tanpa cek ini halaman ke-reload
     // sendiri pas pertama dibuka (isian form login bisa ilang).
@@ -57,7 +57,7 @@ export function RegisterServiceWorker() {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
       .catch((err) => {
-        // Gak perlu throw ke UI — kalau gagal register (misal http
+        // Gak perlu throw ke UI, kalau gagal register (misal http
         // insecure), app tetep jalan normal.
         console.warn('SW register gagal:', err);
       });

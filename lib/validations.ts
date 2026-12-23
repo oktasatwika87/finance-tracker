@@ -34,7 +34,7 @@ export const transactionSchema = z.object({
   date: dateString,
 });
 
-// Partial schema untuk PATCH — semua field opsional, tapi kalau dikirim
+// Partial schema untuk PATCH: semua field opsional, tapi kalau dikirim
 // harus sesuai tipe aslinya.
 export const transactionPatchSchema = transactionSchema.partial();
 

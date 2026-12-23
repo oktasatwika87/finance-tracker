@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
-import { getTimezone } from '@/lib/date';
+import { getToday } from '@/lib/date';
+import { formatRupiah } from '@/lib/format';
 import { getInsightPeriods, tandaiHariAktif } from '@/lib/insight-period';
 
 // Hasil agregasi + ringkasan teks untuk prompt Gemini.
@@ -21,33 +22,6 @@ type TxRow = {
   categories: { name: string } | { name: string }[] | null;
 };
 
-const fmtRupiah = new Intl.NumberFormat('id-ID', {
-  style: 'currency',
-  currency: 'IDR',
-  maximumFractionDigits: 0,
-});
-
-function rupiah(amount: number): string {
-  return fmtRupiah.format(Math.round(amount));
-}
-
-// Format Date jadi YYYY-MM-DD di timezone tertentu.
-// Pakai Intl.DateTimeFormat('en-CA') karena outputnya udah YYYY-MM-DD
-// dengan urutan tahun-bulan-hari.
-function todayInTz(tz: string): string {
-  const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: tz,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  const parts = fmt.formatToParts(new Date());
-  const y = parts.find((p) => p.type === 'year')!.value;
-  const m = parts.find((p) => p.type === 'month')!.value;
-  const d = parts.find((p) => p.type === 'day')!.value;
-  return `${y}-${m}-${d}`;
-}
-
 function categoryNameOf(row: TxRow): string {
   const c = row.categories;
   if (!c) return 'Tanpa Kategori';
@@ -60,7 +34,7 @@ export async function getActiveDays(): Promise<{
   activeDays: boolean[];
   txCount: number;
 }> {
-  const { current } = getInsightPeriods(todayInTz(getTimezone()));
+  const { current } = getInsightPeriods(getToday());
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -81,8 +55,7 @@ export async function getActiveDays(): Promise<{
 }
 
 export async function buildInsightSummary(): Promise<InsightSummaryResult> {
-  const tz = getTimezone();
-  const today = todayInTz(tz);
+  const today = getToday();
 
   const { current, prev } = getInsightPeriods(today);
   const { start: currentStart, end: currentEnd } = current;
@@ -183,9 +156,9 @@ export async function buildInsightSummary(): Promise<InsightSummaryResult> {
   lines.push(`Periode sebelumnya: ${prevStart} – ${prevEnd}`);
   lines.push('');
   lines.push('Ringkasan periode saat ini:');
-  lines.push(`- Total pemasukan: ${rupiah(totalIncome)}`);
-  lines.push(`- Total pengeluaran: ${rupiah(totalExpense)}`);
-  lines.push(`- Saldo bersih: ${rupiah(net)}`);
+  lines.push(`- Total pemasukan: ${formatRupiah(totalIncome)}`);
+  lines.push(`- Total pengeluaran: ${formatRupiah(totalExpense)}`);
+  lines.push(`- Saldo bersih: ${formatRupiah(net)}`);
   lines.push('');
   lines.push('Pengeluaran per kategori (periode saat ini, urut dari terbesar):');
   if (expenseByCat.length === 0) {
@@ -193,7 +166,7 @@ export async function buildInsightSummary(): Promise<InsightSummaryResult> {
   } else {
     for (const c of expenseByCat) {
       lines.push(
-        `- ${c.name}: ${rupiah(c.amount)} (${c.pct}% dari total pengeluaran)`
+        `- ${c.name}: ${formatRupiah(c.amount)} (${c.pct}% dari total pengeluaran)`
       );
     }
   }
@@ -203,24 +176,24 @@ export async function buildInsightSummary(): Promise<InsightSummaryResult> {
   const totalDir = totalExpense >= totalExpensePrev ? 'naik' : 'turun';
   if (totalExpensePrev === 0) {
     lines.push(
-      `- Total pengeluaran: ${rupiah(totalExpensePrev)} → ${rupiah(totalExpense)} (periode sebelumnya kosong)`
+      `- Total pengeluaran: ${formatRupiah(totalExpensePrev)} → ${formatRupiah(totalExpense)} (periode sebelumnya kosong)`
     );
   } else {
     const totalDelta = ((totalExpense - totalExpensePrev) / totalExpensePrev) * 100;
     const totalPct = Math.abs(Math.round(totalDelta));
     lines.push(
-      `- Total pengeluaran: ${rupiah(totalExpensePrev)} → ${rupiah(totalExpense)} (${totalDir} ${totalPct}%)`
+      `- Total pengeluaran: ${formatRupiah(totalExpensePrev)} → ${formatRupiah(totalExpense)} (${totalDir} ${totalPct}%)`
     );
   }
 
   if (topChange) {
     if (topChange.prev === 0) {
       lines.push(
-        `- ${topChange.name}: ${rupiah(topChange.prev)} → ${rupiah(topChange.now)} (periode sebelumnya kosong)`
+        `- ${topChange.name}: ${formatRupiah(topChange.prev)} → ${formatRupiah(topChange.now)} (periode sebelumnya kosong)`
       );
     } else {
       lines.push(
-        `- ${topChange.name}: ${rupiah(topChange.prev)} → ${rupiah(topChange.now)} (${topChange.dir} ${Math.abs(topChange.pct)}%)`
+        `- ${topChange.name}: ${formatRupiah(topChange.prev)} → ${formatRupiah(topChange.now)} (${topChange.dir} ${Math.abs(topChange.pct)}%)`
       );
     }
   }

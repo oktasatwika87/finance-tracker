@@ -1,14 +1,15 @@
-// Format angka dan tanggal untuk komponen baru. Formatter lama di kartu
-// dashboard dan daftar transaksi dibiarkan dulu supaya tampilan yang sudah
-// jadi tidak berubah diam-diam.
+// Semua format uang dan tanggal yang tampil di layar ada di sini.
 
 // Rupiah tanpa desimal, format id-ID. Nol jadi "Rp 0", tanpa tanda plus.
-const RUPIAH = new Intl.NumberFormat('id-ID', {
+// Opsinya dipakai juga oleh angka yang berputar, biar bentuknya sama.
+export const OPSI_RUPIAH = {
   style: 'currency',
   currency: 'IDR',
   minimumFractionDigits: 0,
   maximumFractionDigits: 0,
-});
+} as const;
+
+const RUPIAH = new Intl.NumberFormat('id-ID', OPSI_RUPIAH);
 
 export function formatRupiah(n: number): string {
   return RUPIAH.format(Math.round(Number(n) || 0));
@@ -155,4 +156,25 @@ const RINGKAS = new Intl.NumberFormat('id-ID', {
 
 export function formatRupiahRingkas(n: number): string {
   return RINGKAS.format(Math.round(Number(n) || 0));
+}
+
+const RELATIF = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' });
+
+// "3 jam lalu", "kemarin". Jam sekarang dikirim pemanggil, soalnya di
+// client baru boleh dibaca setelah mount.
+export function formatRelatif(iso: string, sekarang: number): string {
+  const selisih = new Date(iso).getTime() - sekarang;
+  const detik = Math.abs(selisih) / 1000;
+
+  // Pilih satuan terbesar yang masih >= 1.
+  if (detik < 60) return 'baru saja';
+  if (detik < 3600) return RELATIF.format(Math.round(selisih / 60000), 'minute');
+  if (detik < 86400) return RELATIF.format(Math.round(selisih / 3600000), 'hour');
+  if (detik < 86400 * 30) {
+    return RELATIF.format(Math.round(selisih / 86400000), 'day');
+  }
+  if (detik < 86400 * 365) {
+    return RELATIF.format(Math.round(selisih / (86400000 * 30)), 'month');
+  }
+  return RELATIF.format(Math.round(selisih / (86400000 * 365)), 'year');
 }

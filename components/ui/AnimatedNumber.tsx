@@ -2,6 +2,7 @@
 
 import NumberFlow from '@number-flow/react';
 import { useEffect, useMemo, useState } from 'react';
+import { OPSI_RUPIAH, formatRupiah } from '@/lib/format';
 import { springEasing } from '@/lib/motion';
 
 type Props = {
@@ -44,13 +45,6 @@ export function AnimatedNumber({ value, durationMs = 600, className, spring }: P
     return springEasing(spring);
   }, [mounted, spring, durationMs]);
 
-  // Format untuk SSR/frame pertama.
-  const fallback = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  }).format(value);
-
   return (
     <span
       className={['tabular-nums inline-block', className].filter(Boolean).join(' ')}
@@ -59,19 +53,13 @@ export function AnimatedNumber({ value, durationMs = 600, className, spring }: P
         <NumberFlow
           value={Math.round(value)}
           locales="id-ID"
-          format={{
-            style: 'currency',
-            currency: 'IDR',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0,
-          }}
+          format={OPSI_RUPIAH}
           transformTiming={{ duration: timing.duration, easing: timing.easing }}
           spinTiming={{ duration: timing.duration, easing: timing.easing }}
         />
       ) : (
-        // Frame pertama: tampil apa adanya. suppressHydrationWarning karena
-        // NumberFlow nanti akan replace dengan versi ber-animasi.
-        <span suppressHydrationWarning>{fallback}</span>
+        // Render server dan render pertama client: teks biasa.
+        <span>{formatRupiah(value)}</span>
       )}
     </span>
   );

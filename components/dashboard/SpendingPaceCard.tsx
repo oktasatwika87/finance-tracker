@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Stat } from '@/components/ui/Stat';
 import { puncakSumbu } from '@/lib/chart-axis';
+import { cn } from '@/lib/cn';
 import {
   formatBulan,
   formatRupiah,
@@ -55,7 +56,6 @@ export function SpendingPaceCard({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [lebar, setLebar] = useState(0);
-  const [hariAktif, setHariAktif] = useState<number | null>(null);
 
   // Lebar chart diukur, biar titik dan teksnya pas sama artboard.
   useEffect(() => {
@@ -72,14 +72,21 @@ export function SpendingPaceCard({
   const jumlahHari = pace.points.length;
   const hariIni = Number(today.slice(8, 10));
 
-  const atas = useMemo(() => {
+  // Hari terakhir yang disentuh tetap diingat, biar garis bantunya memudar
+  // di tempat waktu jari atau kursornya pergi.
+  const [hariSentuh, setHariSentuh] = useState(hariIni);
+  const [disentuh, setDisentuh] = useState(false);
+  const hariAktif = disentuh ? hariSentuh : null;
+
+  const maks = useMemo(() => {
     let maks = 0;
     for (const p of pace.points) {
       if (p.current != null) maks = Math.max(maks, p.current);
       if (p.previous != null) maks = Math.max(maks, p.previous);
     }
-    return puncakSumbu(maks, 3);
+    return maks;
   }, [pace]);
+  const atas = puncakSumbu(maks, 3);
 
   const x = (hari: number) =>
     KIRI + ((hari - 1) * (lebar - 2 * KIRI)) / Math.max(1, jumlahHari - 1);
@@ -137,7 +144,8 @@ export function SpendingPaceCard({
     const px = e.clientX - rect.left;
     const hari =
       Math.round(((px - KIRI) / (lebar - 2 * KIRI)) * (jumlahHari - 1)) + 1;
-    setHariAktif(Math.min(Math.max(hari, 1), hariIni));
+    setHariSentuh(Math.min(Math.max(hari, 1), hariIni));
+    setDisentuh(true);
   };
 
   const nilaiTitikAktif = pace.points[(hariAktif ?? hariIni) - 1]?.current ?? 0;
@@ -161,7 +169,8 @@ export function SpendingPaceCard({
             className="block touch-pan-y"
             aria-hidden="true"
             onPointerMove={geser}
-            onPointerLeave={() => setHariAktif(null)}
+            onPointerLeave={() => setDisentuh(false)}
+            onPointerCancel={() => setDisentuh(false)}
           >
             <g strokeWidth="1" stroke="var(--grid)">
               {[0, 1, 2, 3].map((k) => {
@@ -171,7 +180,7 @@ export function SpendingPaceCard({
             </g>
 
             <g fill="var(--fg-muted)" fontSize="12">
-              {[1, 2, 3].map((k) => {
+              {(maks > 0 ? [1, 2, 3] : []).map((k) => {
                 const yy = BAWAH - (k / 3) * (BAWAH - ATAS);
                 return (
                   <text key={k} x="0" y={yy - 6}>
@@ -219,30 +228,32 @@ export function SpendingPaceCard({
               />
             ) : null}
 
+            <line
+              x1={x(hariSentuh)}
+              x2={x(hariSentuh)}
+              y1={ATAS}
+              y2={BAWAH}
+              stroke="var(--line-strong)"
+              strokeWidth="1"
+              className={cn('k-bantu', disentuh && 'is-aktif')}
+            />
+
             {hariAktif != null ? (
-              <>
-                <line
-                  x1={x(hariAktif)}
-                  x2={x(hariAktif)}
-                  y1={ATAS}
-                  y2={BAWAH}
-                  stroke="var(--line-strong)"
-                  strokeWidth="1"
-                />
-                <circle
-                  cx={x(hariAktif)}
-                  cy={y(nilaiTitikAktif)}
-                  r="5"
-                  fill="var(--brand)"
-                  stroke="var(--surface)"
-                  strokeWidth="2"
-                />
-              </>
+              <circle
+                cx={x(hariAktif)}
+                cy={y(nilaiTitikAktif)}
+                r="5"
+                fill="var(--brand)"
+                stroke="var(--surface)"
+                strokeWidth="2"
+              />
             ) : null}
 
-            {/* Titik hari ini muncul sekali, tanpa denyut. */}
+            {/* Titik hari ini muncul sekali, tanpa denyut. Kelasnya tetap,
+                biar geraknya gak keulang tiap chart selesai disentuh. */}
             <circle
-              className={hariAktif != null ? 'opacity-0' : 'k-dot-in'}
+              className="k-dot-in"
+              opacity={hariAktif != null ? 0 : 1}
               cx={x(hariIni)}
               cy={y(pace.points[hariIni - 1]?.current ?? 0)}
               r="5"
@@ -251,6 +262,23 @@ export function SpendingPaceCard({
               strokeWidth="2"
             />
           </svg>
+        ) : null}
+
+        {/* Tanggal di atas garis bantu, desktop saja. Mundurnya seporsi
+            dengan posisinya, jadi gak pernah keluar dari chart. */}
+        {lebar > 0 ? (
+          <span
+            aria-hidden
+            className={cn(
+              'k-bantu pointer-events-none absolute top-0 left-0 hidden rounded-inner border border-line-strong bg-surface-high px-2 py-0.5 text-caption whitespace-nowrap text-fg lg:block',
+              disentuh && 'is-aktif',
+            )}
+            style={{
+              transform: `translateX(${x(hariSentuh)}px) translateX(-${(x(hariSentuh) / lebar) * 100}%)`,
+            }}
+          >
+            {formatTanggalPendek(pace.points[hariSentuh - 1]?.date ?? today)}
+          </span>
         ) : null}
       </div>
 

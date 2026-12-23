@@ -8,7 +8,7 @@ export function AppHeader({ email }: { email: string }) {
   const { openAccount } = useAccount();
 
   return (
-    <header className="flex h-(--header-h) items-center justify-between border-b border-line bg-canvas pl-4 pr-2 md:hidden">
+    <header className="sticky top-0 z-(--z-nav) flex h-(--header-h) items-center justify-between border-b border-line bg-canvas pl-4 pr-2 md:hidden">
       <span className="text-[18px] font-bold leading-6 tracking-[-0.01em] text-fg">
         Keuanganku
       </span>
@@ -17,7 +17,7 @@ export function AppHeader({ email }: { email: string }) {
         onClick={openAccount}
         aria-label={`Akun ${email}`}
         aria-haspopup="dialog"
-        className="grid h-(--control-m) w-(--control-m) place-items-center rounded-full"
+        className="grid h-(--control-m) w-(--control-m) place-items-center rounded-full transition-[scale_var(--spring-snappy-dur)_var(--spring-snappy)] active:scale-(--press-scale)"
       >
         <Avatar email={email} />
       </button>

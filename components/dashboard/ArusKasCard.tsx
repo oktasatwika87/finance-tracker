@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Stat } from '@/components/ui/Stat';
 import { formatRupiah } from '@/lib/format';
@@ -27,8 +28,14 @@ export function ArusKasCard({
           <>
             <div className="h-2 w-full overflow-hidden rounded-full bg-surface-sunken">
               <div
-                className="k-grow-x h-full rounded-full bg-expense"
-                style={{ width: `${lebarBar}%` }}
+                className="k-ubah-x h-full rounded-full bg-expense"
+                style={
+                  {
+                    '--v': lebarBar / 100,
+                    '--d': 1,
+                    '--jeda-masuk': '240ms',
+                  } as CSSProperties
+                }
               />
             </div>
             <p className="text-caption text-fg-muted">

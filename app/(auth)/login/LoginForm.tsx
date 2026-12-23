@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth, useSudahHidrasi } from '@/components/auth/AuthEmailContext';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
+import { PesanGalat } from '@/components/ui/PesanGalat';
 import { PasswordInput, TextInput } from '@/components/ui/TextInput';
 import { cn } from '@/lib/cn';
 import { login } from './actions';
@@ -101,7 +102,7 @@ export function LoginForm({ pesanCallback }: Props) {
 
       <form
         action={formAction}
-        className="grid gap-4"
+        className="relative grid gap-4"
         noValidate
         // Reset penanda "sudah diketik" tiap kali form dikirim, biar
         // pesan error yang baru muncul.
@@ -154,17 +155,7 @@ export function LoginForm({ pesanCallback }: Props) {
           />
         </div>
 
-        {state?.error ? (
-          <p
-            role="alert"
-            className="mt-0 flex items-center gap-1.5 text-caption text-danger"
-          >
-            <Icon name="peringatan" size={16} />
-            <span className="k-mask">
-              <span className="k-mask__in">{state.error}</span>
-            </span>
-          </p>
-        ) : null}
+        <PesanGalat teks={isPending ? null : state?.error} />
 
         <div
           className="auth-enter pt-2"

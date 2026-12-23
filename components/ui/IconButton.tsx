@@ -23,7 +23,7 @@ const VARIANT: Record<IconButtonVariant, string> = {
 
 const SIZE: Record<IconButtonSize, string> = {
   m: 'h-(--control-m) w-(--control-m)',
-  s: 'h-(--control-s) w-(--control-s)',
+  s: 'k-sentuh h-(--control-s) w-(--control-s)',
 };
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
