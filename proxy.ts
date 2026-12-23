@@ -46,7 +46,12 @@ export async function proxy(request: NextRequest) {
     return res
   }
 
-  if (!user && isProtected) {
+  // Server action (contohnya Keluar) waktu sesinya sudah habis juga dilewatkan,
+  // alasannya sama kayak di bawah. Datanya tetap aman karena RLS.
+  const serverAction =
+    request.method === 'POST' && request.headers.has('next-action')
+
+  if (!user && isProtected && !serverAction) {
     return redirectTo('/login')
   }
 

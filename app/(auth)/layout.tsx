@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { AuthEmailProvider } from '@/components/auth/AuthEmailContext';
+import { BersihkanCache } from '@/components/auth/BersihkanCache';
 import { HeaderLogo } from '@/components/layout/HeaderLogo';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
@@ -25,6 +26,7 @@ const FITUR: { icon: IconName; teks: string }[] = [
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <AuthEmailProvider>
+      <BersihkanCache />
       <div className="flex min-h-dvh flex-col bg-canvas text-fg">
         <HeaderLogo />
 
