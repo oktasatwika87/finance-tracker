@@ -1,0 +1,24 @@
+import { NextResponse } from 'next/server';
+import type { EmailOtpType } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/server';
+import { tujuanAman } from '@/lib/tujuan-aman';
+
+// GET /auth/confirm?token_hash=...&type=email&next=/dashboard
+// Tujuan link di email konfirmasi. Tokennya ditukar jadi sesi di server,
+// jadi linknya tetap jalan walau dibuka di perangkat lain.
+export async function GET(request: Request) {
+  const { searchParams, origin } = new URL(request.url);
+  const token_hash = searchParams.get('token_hash');
+  const type = searchParams.get('type') as EmailOtpType | null;
+
+  if (token_hash && type) {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.verifyOtp({ type, token_hash });
+    if (!error) {
+      return NextResponse.redirect(`${origin}${tujuanAman(searchParams.get('next'))}`);
+    }
+    console.error('GET /auth/confirm', error.code, error.message);
+  }
+
+  return NextResponse.redirect(`${origin}/login?error=auth_callback_failed`);
+}
