@@ -4,6 +4,9 @@ import { GoogleGenAI } from '@google/genai';
 export const GEMINI_MODEL = 'gemini-3.5-flash';
 export const PROMPT_VERSION = 'v1';
 
+// Lewat dari ini dianggap gagal, biar user gak nunggu tanpa kabar.
+const BATAS_WAKTU_MS = 20_000;
+
 const PROMPT_TEMPLATE = `Kamu adalah asisten keuangan pribadi. Berdasarkan ringkasan data transaksi user di bawah, buat SATU insight singkat dalam Bahasa Indonesia tentang kebiasaan keuangan mereka bulan ini.
 
 Aturan ketat:
@@ -28,7 +31,7 @@ function getClient(): GoogleGenAI {
       'GEMINI_API_KEY belum di-set di environment. Tambahkan ke .env.local.'
     );
   }
-  _client = new GoogleGenAI({ apiKey });
+  _client = new GoogleGenAI({ apiKey, httpOptions: { timeout: BATAS_WAKTU_MS } });
   return _client;
 }
 
