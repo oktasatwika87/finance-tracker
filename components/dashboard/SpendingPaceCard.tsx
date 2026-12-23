@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Card } from '@/components/ui/Card';
 import { Stat } from '@/components/ui/Stat';
+import { puncakSumbu } from '@/lib/chart-axis';
 import {
   formatBulan,
   formatRupiah,
@@ -43,19 +44,6 @@ function jalurHalus(titik: Titik[]): string {
   return d;
 }
 
-// Bulatkan angka sumbu jadi langkah enak: 1, 1,5, 2, 2,5, 3, 4, 5.
-function langkahNice(v: number): number {
-  if (v <= 0) return 1;
-  const exp = Math.floor(Math.log10(v));
-  const dasar = Math.pow(10, exp);
-  const n = v / dasar;
-  const kandidat = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
-  for (const k of kandidat) {
-    if (n <= k + 1e-9) return k * dasar;
-  }
-  return 10 * dasar;
-}
-
 // Kartu utama: pengeluaran bulan ini dan grafik kumulatif bulan ini
 // dibandingkan bulan lalu. Nilainya ikut geser kalau grafiknya digeser.
 export function SpendingPaceCard({
@@ -90,7 +78,7 @@ export function SpendingPaceCard({
       if (p.current != null) maks = Math.max(maks, p.current);
       if (p.previous != null) maks = Math.max(maks, p.previous);
     }
-    return langkahNice(maks / 3) * 3;
+    return puncakSumbu(maks, 3);
   }, [pace]);
 
   const x = (hari: number) =>

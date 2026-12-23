@@ -2,32 +2,15 @@
 
 import type { CSSProperties } from 'react';
 import { Card } from '@/components/ui/Card';
+import { puncakSumbu } from '@/lib/chart-axis';
 import { cn } from '@/lib/cn';
 import { formatRupiah, formatRupiahRingkas } from '@/lib/format';
-
-// Tinggi chart, garis bantu, dan tinggi area plot. Label bulan di bawah
-// garis dasar.
-const ATAS = 24.5;
-const BAWAH = 196.5;
 
 export type TrenBulan = {
   month: string;
   income: number;
   expense: number;
 };
-
-// Bulatkan angka sumbu jadi langkah enak: 1, 1,5, 2, 2,5, 3, 4, 5.
-function langkahNice(v: number): number {
-  if (v <= 0) return 1;
-  const exp = Math.floor(Math.log10(v));
-  const dasar = Math.pow(10, exp);
-  const n = v / dasar;
-  const kandidat = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
-  for (const k of kandidat) {
-    if (n <= k + 1e-9) return k * dasar;
-  }
-  return 10 * dasar;
-}
 
 // Kartu Tren 6 bulan: bar pemasukan dan pengeluaran per bulan, plus
 // tabel sisa di desktop.
@@ -40,7 +23,7 @@ export function MonthlyTrendChart({
   catatan?: string;
 }) {
   const maks = data.reduce((s, d) => Math.max(s, d.income, d.expense), 0);
-  const atas = langkahNice(maks / 3) * 3;
+  const atas = puncakSumbu(maks, 3);
 
   // Tinggi bar dalam persen area plot.
   const tinggi = (nilai: number) => (nilai / atas) * 100;
@@ -60,10 +43,8 @@ export function MonthlyTrendChart({
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
         <div className="relative h-[220px] w-full">
-          <div
-            className="absolute inset-x-0"
-            style={{ top: ATAS, bottom: BAWAH }}
-          >
+          {/* Sisa 24px di atas buat label sumbu, di bawah buat nama bulan. */}
+          <div className="absolute inset-x-0 top-6 bottom-6">
             <div aria-hidden className="absolute inset-0">
               {[0, 1, 2, 3].map((k) => (
                 <div
@@ -77,45 +58,44 @@ export function MonthlyTrendChart({
             {[1, 2, 3].map((k) => (
               <span
                 key={k}
-                className="absolute left-0 -translate-y-full pb-1.5 text-caption text-fg-muted"
+                className="absolute left-0 mb-1 text-caption leading-4 text-fg-muted"
                 style={{ bottom: `${(k / 3) * 100}%` }}
               >
                 {formatRupiahRingkas((k / 3) * atas)}
               </span>
             ))}
 
-            {data.map((d, i) => (
-              <div
-                key={d.month}
-                className="absolute bottom-0 top-0 flex items-end justify-center gap-0.5"
-                style={{
-                  left: `${(i / data.length) * 100}%`,
-                  width: `${100 / data.length}%`,
-                }}
-              >
+            {/* Agak ke kanan, biar label sumbu gak ketutup bar pertama. */}
+            <div className="absolute inset-y-0 right-0 left-7 flex">
+              {data.map((d, i) => (
                 <div
-                  className="k-grow-y w-[18px] rounded-t-[4px] bg-income lg:w-6"
-                  style={
-                    {
-                      height: `${tinggi(d.income)}%`,
-                      '--d': i,
-                    } as CSSProperties
-                  }
-                />
-                <div
-                  className="k-grow-y w-[18px] rounded-t-[4px] bg-expense lg:w-6"
-                  style={
-                    {
-                      height: `${tinggi(d.expense)}%`,
-                      '--d': i,
-                    } as CSSProperties
-                  }
-                />
-              </div>
-            ))}
+                  key={d.month}
+                  className="flex flex-1 items-end justify-center gap-0.5"
+                >
+                  <div
+                    className="k-grow-y w-[18px] rounded-t-[4px] bg-income lg:w-6"
+                    style={
+                      {
+                        height: `${tinggi(d.income)}%`,
+                        '--d': i,
+                      } as CSSProperties
+                    }
+                  />
+                  <div
+                    className="k-grow-y w-[18px] rounded-t-[4px] bg-expense lg:w-6"
+                    style={
+                      {
+                        height: `${tinggi(d.expense)}%`,
+                        '--d': i,
+                      } as CSSProperties
+                    }
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="absolute inset-x-0 bottom-0 flex">
+          <div className="absolute right-0 bottom-0 left-7 flex">
             {data.map((d) => (
               <span
                 key={d.month}
