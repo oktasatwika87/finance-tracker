@@ -1,4 +1,5 @@
 import type { createClient } from '@/lib/supabase/server';
+import { ambilSemua } from '@/lib/ambil-semua';
 import { getToday } from '@/lib/date';
 import {
   awalDataAnggaran,
@@ -24,21 +25,15 @@ type Tx = {
   date: string;
 };
 
-const UKURAN_HALAMAN = 1000;
-
-// Total pengeluaran satu kategori. Diambil bertahap karena Supabase
-// membatasi jumlah baris per respons.
+// Total pengeluaran satu kategori.
 async function totalKategori(
   supabase: Supabase,
   categoryId: string,
   start: string,
   end: string,
 ): Promise<number> {
-  let total = 0;
-  let terbaca = 0;
-
-  for (;;) {
-    const { data, error, count } = await supabase
+  const rows = await ambilSemua<{ amount: number }>((dari, sampai) =>
+    supabase
       .from('transactions')
       .select('amount', { count: 'exact' })
       .eq('type', 'expense')
@@ -46,15 +41,10 @@ async function totalKategori(
       .gte('date', start)
       .lte('date', end)
       .order('id', { ascending: true })
-      .range(terbaca, terbaca + UKURAN_HALAMAN - 1);
+      .range(dari, sampai),
+  );
 
-    if (error) throw error;
-    for (const baris of data ?? []) total += Number(baris.amount) || 0;
-    terbaca += data?.length ?? 0;
-    if (!data?.length || terbaca >= (count ?? 0)) break;
-  }
-
-  return total;
+  return rows.reduce((total, r) => total + (Number(r.amount) || 0), 0);
 }
 
 // Cek apakah transaksi yang baru disimpan bikin status anggaran kategorinya
@@ -145,15 +135,13 @@ export async function ambilAnggaran(
   };
 }
 
-async function ambilPengeluaran(
+function ambilPengeluaran(
   supabase: Supabase,
   start: string,
   end: string,
 ): Promise<PengeluaranTx[]> {
-  const rows: PengeluaranTx[] = [];
-
-  for (;;) {
-    const { data, error, count } = await supabase
+  return ambilSemua<PengeluaranTx>((dari, sampai) =>
+    supabase
       .from('transactions')
       .select('amount, category_id, date', { count: 'exact' })
       .eq('type', 'expense')
@@ -161,12 +149,6 @@ async function ambilPengeluaran(
       .lte('date', end)
       .order('date', { ascending: true })
       .order('id', { ascending: true })
-      .range(rows.length, rows.length + UKURAN_HALAMAN - 1);
-
-    if (error) throw error;
-    rows.push(...((data ?? []) as PengeluaranTx[]));
-    if (!data?.length || rows.length >= (count ?? 0)) break;
-  }
-
-  return rows;
+      .range(dari, sampai),
+  );
 }

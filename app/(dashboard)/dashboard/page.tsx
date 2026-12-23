@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { ambilSemua } from '@/lib/ambil-semua';
 import { getLastNMonths, getToday } from '@/lib/date';
 import { buildSpendingPace } from '@/lib/spending-pace';
 import {
@@ -35,11 +36,18 @@ export default async function DashboardPage() {
   // Semua query dibatasi date <= today, jadi transaksi bertanggal masa
   // depan gak ikut dihitung.
   const [txResult, terbaruResult, insightResult] = await Promise.all([
-    supabase
-      .from('transactions')
-      .select(kolom)
-      .gte('date', mulai)
-      .lte('date', today),
+    ambilSemua<TransaksiTerbaru>((dari, sampai) =>
+      supabase
+        .from('transactions')
+        .select(kolom, { count: 'exact' })
+        .gte('date', mulai)
+        .lte('date', today)
+        .order('id', { ascending: true })
+        .range(dari, sampai),
+    ).then(
+      (data) => ({ data, error: null }),
+      (error: unknown) => ({ data: null, error }),
+    ),
     supabase
       .from('transactions')
       .select(kolom)
@@ -73,7 +81,7 @@ export default async function DashboardPage() {
     console.error('Gagal memuat analisis terakhir', insightResult.error);
   }
 
-  const rows = (txResult.data ?? []) as TransaksiTerbaru[];
+  const rows = txResult.data ?? [];
   const terbaru = (terbaruResult.data ?? []) as TransaksiTerbaru[];
   const insight = (insightResult.data ?? null) as InsightRingkas | null;
 

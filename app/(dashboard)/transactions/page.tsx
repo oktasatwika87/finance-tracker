@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { ambilSemua } from '@/lib/ambil-semua';
 import { getToday, getTimezone } from '@/lib/date';
 import { formatJam } from '@/lib/format';
 import { parseRentang } from '@/lib/transaction-range';
@@ -35,16 +36,21 @@ export default async function TransactionsPage({
   const kolom =
     'id, user_id, amount, type, category_id, note, date, created_at, categories(name)';
 
-  const result = await supabase
-    .from('transactions')
-    .select(kolom)
-    .gte('date', rentang.start)
-    .lte('date', rentang.batas)
-    .order('date', { ascending: false })
-    .order('created_at', { ascending: false });
-
-  if (result.error) {
-    console.error('Gagal memuat transaksi', result.error);
+  let baris: Omit<TransaksiBaris, 'jam'>[];
+  try {
+    baris = await ambilSemua<Omit<TransaksiBaris, 'jam'>>((dari, sampai) =>
+      supabase
+        .from('transactions')
+        .select(kolom, { count: 'exact' })
+        .gte('date', rentang.start)
+        .lte('date', rentang.batas)
+        .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(dari, sampai),
+    );
+  } catch (err) {
+    console.error('Gagal memuat transaksi', err);
     return (
       <div className="px-4 py-4 md:px-8 md:pt-8 md:pb-12">
         <p role="alert" className="text-body text-expense">
@@ -53,8 +59,6 @@ export default async function TransactionsPage({
       </div>
     );
   }
-
-  const baris = (result.data ?? []) as Omit<TransaksiBaris, 'jam'>[];
 
   // Jam transaksi diformat di server, biar render client pertama sama
   // persis dengan server.

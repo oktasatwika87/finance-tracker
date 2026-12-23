@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { ambilSemua } from '@/lib/ambil-semua';
 import { getToday } from '@/lib/date';
 import { formatRupiah } from '@/lib/format';
 import { getInsightPeriods, tandaiHariAktif } from '@/lib/insight-period';
@@ -37,17 +38,17 @@ export async function getActiveDays(): Promise<{
   const { current } = getInsightPeriods(getToday());
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('transactions')
-    .select('date')
-    .gte('date', current.start)
-    .lte('date', current.end);
+  const rows = await ambilSemua<{ date: string }>((dari, sampai) =>
+    supabase
+      .from('transactions')
+      .select('date', { count: 'exact' })
+      .gte('date', current.start)
+      .lte('date', current.end)
+      .order('id', { ascending: true })
+      .range(dari, sampai),
+  );
 
-  if (error) {
-    throw new Error(`Gagal query hari aktif: ${error.message}`);
-  }
-
-  const dates = (data ?? []).map((r) => r.date as string);
+  const dates = rows.map((r) => r.date);
   return {
     activeDays: tandaiHariAktif(dates, current.start),
     txCount: dates.length,
@@ -65,17 +66,18 @@ export async function buildInsightSummary(): Promise<InsightSummaryResult> {
   const queryEnd = currentEnd;
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('transactions')
-    .select('amount, type, category_id, date, categories(name)')
-    .gte('date', queryStart)
-    .lte('date', queryEnd);
-
-  if (error) {
-    throw new Error(`Gagal query transaksi: ${error.message}`);
-  }
-
-  const rows = (data ?? []) as TxRow[];
+  const rows = await ambilSemua<TxRow>((dari, sampai) =>
+    supabase
+      .from('transactions')
+      .select('amount, type, category_id, date, categories(name)', {
+        count: 'exact',
+      })
+      .gte('date', queryStart)
+      .lte('date', queryEnd)
+      .order('date', { ascending: true })
+      .order('id', { ascending: true })
+      .range(dari, sampai),
+  );
 
   const currentRows = rows.filter(
     (r) => r.date >= currentStart && r.date <= currentEnd
