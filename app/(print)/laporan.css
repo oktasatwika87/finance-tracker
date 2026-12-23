@@ -1,0 +1,112 @@
+/* Laporan bulanan. Lembarnya selalu terang, jadi warnanya ditulis sendiri
+   di sini dan gak ikut token aplikasi yang gelap. */
+.lp-halaman {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 32px 24px calc(64px + env(safe-area-inset-bottom));
+}
+
+.lp-tombol,
+.lp-lembar {
+  width: 794px;
+  max-width: 100%;
+}
+
+.lp-lembar {
+  min-height: 1123px;
+  padding: 60px;
+  background: #fff;
+  color: #111;
+  font-size: 10pt;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.lp-lembar ::selection { background: #1baf7a55; color: #111; }
+.lp-lembar h1 { font-size: 16pt; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+.lp-lembar h2 { margin-bottom: 6px; font-size: 11pt; line-height: 1.35; font-weight: 700; }
+.lp-kepala { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid #ddd; }
+.lp-bagian { margin-top: 20px; }
+.lp-redup { color: #555; overflow-wrap: anywhere; }
+.lp-catatan { margin-top: 6px; color: #555; }
+
+.lp-angka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 20px; }
+.lp-angka dt { color: #555; }
+.lp-angka dd { font-size: 13pt; line-height: 1.3; font-weight: 700; }
+
+.lp-dua { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+
+.lp-tabel { width: 100%; border-collapse: collapse; line-height: 16px; }
+.lp-tabel th,
+.lp-tabel td { padding: 3px 12px 3px 0; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+.lp-tabel thead th { padding-block: 4px; font-weight: 600; color: #555; }
+.lp-tabel tbody th { font-weight: 400; }
+.lp-tabel tfoot :is(th, td) { font-weight: 700; border-bottom: 0; }
+.lp-tabel tr > :last-child { padding-right: 0; }
+.lp-tabel .lp-kanan { text-align: right; white-space: nowrap; }
+.lp-tabel .lp-utuh { white-space: nowrap; }
+.lp-tabel .lp-bebas { overflow-wrap: anywhere; }
+
+/* Titik warna nempel di baris pertama nama kategorinya. */
+.lp-kategori { display: flex; align-items: baseline; gap: 8px; }
+
+.lp-titik {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+@keyframes lp-turun { from { opacity: 0; transform: translateY(-12px); } }
+.lp-tombol { animation: lp-turun var(--dur-enter) var(--ease-out) backwards; }
+
+@media screen and (max-width: 840px) {
+  .lp-halaman { gap: 16px; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+  .lp-lembar { min-height: 0; padding: 24px 20px; }
+  .lp-dua { grid-template-columns: minmax(0, 1fr); }
+  /* Kalau kolomnya gak muat di HP, tabelnya yang digeser. */
+  .lp-geser { overflow-x: auto; }
+  .lp-geser .lp-tabel { min-width: 480px; }
+  .lp-geser .lp-tabel-daftar { min-width: 310px; }
+}
+@media screen and (max-width: 480px) {
+  .lp-angka { grid-template-columns: minmax(0, 1fr); }
+  .lp-angka > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .lp-tabel th,
+  .lp-tabel td { padding-right: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-tombol { animation: k-fade var(--dur-fast) linear backwards; }
+}
+
+@page { size: A4; margin: 16mm; }
+
+@media print {
+  /* Ditulis html:root biar menang dari color-scheme di globals.css. Tanpa
+     itu margin kertasnya ikut hitam. */
+  html:root,
+  body {
+    display: block;
+    height: auto;
+    min-height: 0;
+    background: #fff;
+    color-scheme: light;
+  }
+  .lp-halaman { display: block; justify-items: normal; min-height: 0; padding: 0; }
+  .lp-tombol { display: none; }
+  .lp-lembar { width: auto; min-height: 0; padding: 0; animation: none; }
+
+  /* Judul gak boleh ketinggalan di dasar halaman, baris gak boleh kebelah. */
+  .lp-lembar h2 { break-after: avoid; }
+  .lp-utuh-cetak,
+  .lp-tabel tr { break-inside: avoid; }
+  .lp-tabel thead { display: table-header-group; }
+  /* Bawaannya tfoot diulang di tiap halaman, totalnya cukup sekali. */
+  .lp-tabel tfoot { display: table-row-group; }
+}

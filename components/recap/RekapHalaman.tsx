@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CategoryBreakdown } from '@/components/dashboard/CategoryBreakdown';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MasukKartu } from '@/components/ui/MasukKartu';
@@ -19,6 +20,8 @@ import {
 import { DUR, easeIn, easeOut, smooth } from '@/lib/motion';
 import { BULAN_PALING_LAMA, bulanRekapValid, type Recap } from '@/lib/recap';
 import { bulanDariTanggal, geserBulan } from '@/lib/transaction-range';
+import { useSheetRiwayat } from '@/lib/use-sheet-riwayat';
+import { EksporSheet } from './EksporSheet';
 import { PengeluaranHarianCard, judulKosong } from './PengeluaranHarianCard';
 import { RingkasanCard } from './RingkasanCard';
 import { TrenCard } from './TrenCard';
@@ -33,6 +36,7 @@ export function RekapHalaman({ awal, today }: { awal: Recap; today: string }) {
   const [lambat, setLambat] = useState(false);
   const jalan = useRef(false);
   const { push } = useToast();
+  const ekspor = useSheetRiwayat();
 
   // Data server baru (habis tambah transaksi, atau tab Rekap diketuk lagi).
   const [awalLama, setAwalLama] = useState(awal);
@@ -99,7 +103,7 @@ export function RekapHalaman({ awal, today }: { awal: Recap; today: string }) {
   return (
     <div className="px-4 py-4 md:px-8 md:pt-6 md:pb-12">
       <header
-        className="k-enter-left relative mb-4 flex items-center justify-between gap-3 md:mb-6 lg:gap-4"
+        className="k-enter-left relative mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 md:mb-6 lg:gap-4"
         style={{ '--i': 0 } as CSSProperties}
       >
         <div className="grid min-w-0 gap-1">
@@ -130,6 +134,15 @@ export function RekapHalaman({ awal, today }: { awal: Recap; today: string }) {
             sibuk={memuat}
             onClick={() => geser(1)}
           />
+          <Button
+            variant="ghost"
+            size="s"
+            aria-haspopup="dialog"
+            onClick={ekspor.buka}
+            className="ml-1 lg:ml-2 lg:h-(--control-m) lg:px-4 lg:text-body-strong"
+          >
+            Ekspor
+          </Button>
         </div>
 
         {/* Baru muncul kalau nunggunya lebih dari 300 ms. */}
@@ -186,6 +199,12 @@ export function RekapHalaman({ awal, today }: { awal: Recap; today: string }) {
           </motion.div>
         </MasukKartu>
       </div>
+
+      <EksporSheet
+        open={ekspor.open}
+        onClose={() => ekspor.tutup()}
+        month={rekap.month}
+      />
     </div>
   );
 }

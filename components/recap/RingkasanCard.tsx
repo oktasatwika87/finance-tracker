@@ -3,15 +3,15 @@ import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { cn } from '@/lib/cn';
-import { formatBulanPanjang, formatRentang, formatRupiah } from '@/lib/format';
+import { formatRentang } from '@/lib/format';
 import type { Recap } from '@/lib/recap';
+import { kalimatPersen, kalimatSelisih } from '@/lib/recap-teks';
 
 // Pemasukan, pengeluaran, saldo bersih, dan selisih pengeluaran dengan
 // periode yang sama di bulan sebelumnya.
 export function RingkasanCard({ rekap }: { rekap: Recap }) {
-  const { summary, start, end, current } = rekap;
+  const { summary, start, end } = rekap;
   const persen = summary.percentIncomeSpent;
-  const namaBulan = current ? 'bulan ini' : formatBulanPanjang(start);
 
   return (
     <Card
@@ -40,11 +40,7 @@ export function RingkasanCard({ rekap }: { rekap: Recap }) {
             style={{ '--v': Math.min(persen ?? 0, 100) / 100 } as CSSProperties}
           />
         </div>
-        <p className="text-caption text-fg-muted">
-          {persen === null
-            ? `Belum ada pemasukan ${current ? 'bulan ini' : `di ${namaBulan}`}`
-            : `${persen}% dari pemasukan ${namaBulan} sudah keluar`}
-        </p>
+        <p className="text-caption text-fg-muted">{kalimatPersen(rekap)}</p>
       </div>
 
       <Selisih rekap={rekap} />
@@ -77,25 +73,11 @@ function Baris({
 }
 
 function Selisih({ rekap }: { rekap: Recap }) {
-  const { prevStart, prevEnd, prevSamePeriodExpense, deltaExpense } =
-    rekap.summary;
+  const { prevSamePeriodExpense, deltaExpense } = rekap.summary;
   const adaArah =
     rekap.txCount > 0 && prevSamePeriodExpense > 0 && deltaExpense !== 0;
 
-  // Bulan kosong jangan dibilang "lebih hemat", datanya memang belum ada.
-  const [awal, akhir] =
-    rekap.txCount === 0
-      ? ['Belum ada transaksi untuk dibandingkan dengan ', '']
-      : prevSamePeriodExpense === 0
-        ? ['Tidak ada pengeluaran di ', ' untuk dibandingkan']
-        : deltaExpense === 0
-          ? ['Pengeluaran sama dengan ', '']
-          : [
-              `Pengeluaran ${formatRupiah(Math.abs(deltaExpense))} lebih ${
-                deltaExpense < 0 ? 'hemat' : 'banyak'
-              } dari `,
-              '',
-            ];
+  const { awal, rentang, akhir } = kalimatSelisih(rekap);
 
   return (
     <p className="mt-3 flex items-center gap-2 text-caption text-fg-muted lg:mt-auto lg:pt-4">
@@ -111,9 +93,7 @@ function Selisih({ rekap }: { rekap: Recap }) {
       ) : null}
       <span key={rekap.month} className="k-fade">
         {awal}
-        <span className="whitespace-nowrap">
-          {formatRentang(prevStart, prevEnd)}
-        </span>
+        <span className="whitespace-nowrap">{rentang}</span>
         {akhir}
       </span>
     </p>

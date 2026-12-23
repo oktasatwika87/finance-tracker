@@ -113,6 +113,10 @@ self.addEventListener('fetch', (event) => {
   // Gak intercept cross-origin, biarin browser handle (misal Google Fonts).
   if (url.origin !== self.location.origin) return;
 
+  // API selalu langsung ke jaringan. Unduhan CSV bisa kebaca sebagai
+  // navigasi, dan isinya gak boleh ketukar sama halaman offline.
+  if (url.pathname.startsWith('/api/')) return;
+
   // Static asset: cache-first.
   if (isStaticAsset(url)) {
     event.respondWith(
