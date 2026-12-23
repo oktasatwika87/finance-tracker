@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { transactionPatchSchema } from '@/lib/validations';
+import { cekTandaAnggaran } from '@/lib/budget-data';
 
 function flattenZodIssues(issues: { message: string }[]): string[] {
   return issues.map((i) => i.message);
@@ -40,11 +41,12 @@ export async function PATCH(
     return NextResponse.json({ error: 'Tidak ada field yang dikirim' }, { status: 400 });
   }
 
-  // Ambil transaksi existing untuk cek keberadaan + tipe lama.
+  // Ambil transaksi existing untuk cek keberadaan + tipe lama. Nominal,
+  // kategori, dan tanggal lamanya dipakai buat hitungan anggaran.
   // RLS otomatis filter ke milik user sendiri.
   const { data: existing, error: fetchError } = await supabase
     .from('transactions')
-    .select('id, type')
+    .select('id, amount, type, category_id, date')
     .eq('id', id)
     .maybeSingle();
 
@@ -115,7 +117,8 @@ export async function PATCH(
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json(data);
+  const budgetAlert = await cekTandaAnggaran(supabase, existing, data);
+  return NextResponse.json({ ...data, budgetAlert });
 }
 
 // DELETE /api/transactions/[id]

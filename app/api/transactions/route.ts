@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { transactionSchema } from '@/lib/validations';
+import { cekTandaAnggaran } from '@/lib/budget-data';
 
 function flattenZodIssues(issues: { message: string }[]): string[] {
   return issues.map((i) => i.message);
@@ -45,6 +46,7 @@ export async function GET(request: Request) {
 // POST /api/transactions
 // Buat transaksi baru. Validasi ulang di server, dan kalau category_id
 // diisi, pastikan tipe kategori cocok dengan tipe transaksi.
+// budgetAlert terisi kalau transaksi ini bikin anggarannya mepet atau lewat.
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -108,5 +110,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json(data, { status: 201 });
+  const budgetAlert = await cekTandaAnggaran(supabase, null, data);
+  return NextResponse.json({ ...data, budgetAlert }, { status: 201 });
 }
