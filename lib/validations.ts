@@ -42,3 +42,16 @@ export const categorySchema = z.object({
   name: z.string().min(1).max(100),
   type: z.enum(['income', 'expense']),
 });
+
+// category_id null artinya anggaran total. Minimal 1 karena kolomnya
+// numeric(14,2): 0.001 bakal dibulatkan jadi 0 terus ditolak DB.
+export const budgetSchema = z.object({
+  category_id: z
+    .string('Kategori tidak valid')
+    .uuid('Kategori tidak valid')
+    .nullable(),
+  monthly_limit: z
+    .number('Anggaran harus berupa angka')
+    .min(1, 'Anggaran harus lebih dari 0')
+    .max(999_999_999_999.99, 'Anggaran terlalu besar'),
+});
