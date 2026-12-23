@@ -2,22 +2,32 @@
 
 import { useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useRouter } from 'next/navigation';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { AnalysisPanel, type AnalysisState } from '@/components/ui/AnalysisPanel';
 import { Card } from '@/components/ui/Card';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { formatTanggalPendek } from '@/lib/format';
+import { formatPeriode } from '@/lib/format';
+import {
+  segarkanRiwayat,
+  tambahTanpaDobel,
+  type HalamanRiwayat,
+} from '@/lib/insight-history';
 import { exit as keluar, smooth, snappy } from '@/lib/motion';
 import { useWaktuRelatif } from '@/lib/use-waktu-relatif';
 import type { InsightQuota } from '@/lib/rate-limit';
 import type { Insight } from '@/types';
+import { InsightHistoryList, type ItemRiwayat } from './InsightHistoryList';
 
 type Props = {
   insight: Insight | null;
+  riwayat: HalamanRiwayat;
   quota: InsightQuota;
   activeDays: boolean[];
   txCount: number;
   minTx: number;
+  zona: string;
+  tahunIni: string;
 };
 
 // Isi respons POST /api/insights/generate yang dipakai di sini.
@@ -31,6 +41,7 @@ type Balasan = Partial<Insight> & {
 type Keadaan = {
   state: AnalysisState;
   insight: Insight | null;
+  riwayat: { items: ItemRiwayat[]; nextBefore: string | null };
   quota: InsightQuota;
   activeDays: boolean[];
   txCount: number;
@@ -54,24 +65,44 @@ const KETERANGAN: { icon: IconName; teks: string }[] = [
   },
 ];
 
-function periodeDari(insight: Insight | null): string | undefined {
-  if (!insight?.period_start || !insight.period_end) return undefined;
-  return `${formatTanggalPendek(insight.period_start)} – ${formatTanggalPendek(insight.period_end)}`;
+// Pasang hasil dari server. Kalau memang analisis lain, yang tadinya paling
+// baru turun ke paling atas riwayat.
+function gantiInsight(d: Keadaan, baru: Insight): Keadaan {
+  const lama = d.insight;
+  if (!lama || lama.id === baru.id) return { ...d, insight: baru };
+  const turun: ItemRiwayat = { ...lama, masuk: { dari: 'atas', i: 0 } };
+  return {
+    ...d,
+    insight: baru,
+    riwayat: {
+      ...d.riwayat,
+      items: tambahTanpaDobel([turun], d.riwayat.items),
+    },
+  };
 }
 
-function keadaanAwal({ insight, quota, activeDays, txCount, minTx }: Props): Keadaan {
+function keadaanAwal({
+  insight,
+  riwayat,
+  quota,
+  activeDays,
+  txCount,
+  minTx,
+}: Props): Keadaan {
   return {
     state: txCount < minTx ? 'insufficient' : 'idle',
     insight,
+    riwayat,
     quota,
     activeDays,
     txCount,
   };
 }
 
-// Isi halaman Analisis: panel, hasil terakhir, dan kartu penjelasan.
+// Isi halaman Analisis: panel, hasil terakhir, riwayat, kartu penjelasan.
 export function AnalisisHalaman(props: Props) {
   const { minTx } = props;
+  const router = useRouter();
   const [data, setData] = useState<Keadaan>(() => keadaanAwal(props));
   const fokus = useRef<HTMLDivElement>(null);
 
@@ -81,11 +112,17 @@ export function AnalisisHalaman(props: Props) {
   const [kunciLama, setKunciLama] = useState(kunci);
   if (kunci !== kunciLama && data.state !== 'loading') {
     setKunciLama(kunci);
-    setData(keadaanAwal(props));
+    setData({
+      ...keadaanAwal(props),
+      riwayat: segarkanRiwayat(props.riwayat, data.riwayat, props.insight?.id),
+    });
   }
 
   const waktu = useWaktuRelatif(data.insight?.created_at);
-  const periode = periodeDari(data.insight);
+  const periode = formatPeriode(
+    data.insight?.period_start,
+    data.insight?.period_end,
+  );
 
   const analisis = async () => {
     if (data.state === 'loading') return;
@@ -100,10 +137,10 @@ export function AnalisisHalaman(props: Props) {
       setData((d) => {
         const baru = { ...d, quota: isi.quota ?? d.quota };
         if (res.status === 201 && isi.content) {
-          return { ...baru, state: 'result', insight: isi as Insight };
+          return { ...gantiInsight(baru, isi as Insight), state: 'result' };
         }
         if (res.status === 200 && isi.cached) {
-          return { ...baru, state: 'cached', insight: isi as Insight };
+          return { ...gantiInsight(baru, isi as Insight), state: 'cached' };
         }
         if (res.status === 429) return { ...baru, state: 'limit' };
         if (res.status === 400 && isi.currentTxCount != null) {
@@ -116,10 +153,26 @@ export function AnalisisHalaman(props: Props) {
         }
         return { ...baru, state: 'error' };
       });
+      // Tanpa ini, balik ke sini lewat tombol back masih dapat hasil lama.
+      if (isi.content) router.refresh();
     } catch {
       setData((d) => ({ ...d, state: 'error' }));
     }
   };
+
+  const tambahRiwayat = (halaman: HalamanRiwayat) =>
+    setData((d) => ({
+      ...d,
+      riwayat: {
+        items: tambahTanpaDobel(
+          d.riwayat.items,
+          halaman.items.map(
+            (x, i): ItemRiwayat => ({ ...x, masuk: { dari: 'bawah', i } }),
+          ),
+        ),
+        nextBefore: halaman.nextBefore,
+      },
+    }));
 
   // Di state lain isinya sudah ada di panel, atau memang belum ada.
   const adaHasilLama =
@@ -127,69 +180,87 @@ export function AnalisisHalaman(props: Props) {
     ['idle', 'loading', 'insufficient', 'error'].includes(data.state);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-12">
-      <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
-        <div
-          ref={fokus}
-          tabIndex={-1}
-          className="k-enter min-w-0 rounded-card outline-none"
-          style={{ '--i': 1 } as CSSProperties}
-        >
-          <AnalysisPanel
-            state={data.state}
-            text={data.insight?.content}
-            createdLabel={waktu ?? undefined}
-            period={periode}
-            count={data.txCount}
-            min={minTx}
-            limit={data.quota.limit}
-            activeDays={data.activeDays}
-            onAnalyze={analisis}
-            onRetry={analisis}
-          />
-          <p role="status" className="sr-only">
-            {KABAR[data.state] ?? ''}
-          </p>
+    // Tinggi panel dan item riwayat berubah sendiri-sendiri. Satu grup bikin
+    // kartu di bawahnya ikut bergeser, bukan loncat.
+    <LayoutGroup>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+          <div
+            ref={fokus}
+            tabIndex={-1}
+            className="k-enter min-w-0 rounded-card outline-none"
+            style={{ '--i': 1 } as CSSProperties}
+          >
+            <AnalysisPanel
+              state={data.state}
+              text={data.insight?.content}
+              createdLabel={waktu ?? undefined}
+              period={periode}
+              count={data.txCount}
+              min={minTx}
+              limit={data.quota.limit}
+              activeDays={data.activeDays}
+              onAnalyze={analisis}
+              onRetry={analisis}
+            />
+            <p role="status" className="sr-only">
+              {KABAR[data.state] ?? ''}
+            </p>
+          </div>
+
+          <AnimatePresence initial={false} mode="popLayout">
+            {adaHasilLama ? (
+              <motion.div
+                key="hasil-terakhir"
+                layout="position"
+                transition={smooth}
+                exit={{ opacity: 0, y: 12, transition: keluar }}
+              >
+                <div className="k-enter" style={{ '--i': 2 } as CSSProperties}>
+                  <Card
+                    title="Hasil terakhir"
+                    action={
+                      waktu ? (
+                        <span className="text-caption text-fg-muted">{waktu}</span>
+                      ) : null
+                    }
+                  >
+                    <p className="max-w-[68ch] text-body text-fg">
+                      {data.insight?.content}
+                    </p>
+                    {periode ? (
+                      <p className="mt-3 text-caption text-fg-muted">{periode}</p>
+                    ) : null}
+                  </Card>
+                </div>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
+
+          {data.riwayat.items.length > 0 ? (
+            <div
+              className="k-enter min-w-0"
+              style={{ '--i': 3 } as CSSProperties}
+            >
+              <InsightHistoryList
+                {...data.riwayat}
+                onMuat={tambahRiwayat}
+                zona={props.zona}
+                tahunIni={props.tahunIni}
+              />
+            </div>
+          ) : null}
         </div>
 
-        <AnimatePresence initial={false} mode="popLayout">
-          {adaHasilLama ? (
-            <motion.div
-              key="hasil-terakhir"
-              layout="position"
-              transition={smooth}
-              exit={{ opacity: 0, y: 12, transition: keluar }}
-            >
-              <div className="k-enter" style={{ '--i': 2 } as CSSProperties}>
-                <Card
-                  title="Hasil terakhir"
-                  action={
-                    waktu ? (
-                      <span className="text-caption text-fg-muted">{waktu}</span>
-                    ) : null
-                  }
-                >
-                  <p className="max-w-[68ch] text-body text-fg">
-                    {data.insight?.content}
-                  </p>
-                  {periode ? (
-                    <p className="mt-3 text-caption text-fg-muted">{periode}</p>
-                  ) : null}
-                </Card>
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+        <div className="min-w-0 lg:sticky lg:top-8 lg:col-span-4 lg:self-start">
+          <motion.div layout="position" transition={smooth}>
+            <div className="k-enter [--i:4] lg:[--i:2]">
+              <TentangAnalisis quota={data.quota} />
+            </div>
+          </motion.div>
+        </div>
       </div>
-
-      <div className="min-w-0 lg:sticky lg:top-8 lg:col-span-4 lg:self-start">
-        <motion.div layout="position" transition={smooth}>
-          <div className="k-enter" style={{ '--i': 3 } as CSSProperties}>
-            <TentangAnalisis quota={data.quota} />
-          </div>
-        </motion.div>
-      </div>
-    </div>
+    </LayoutGroup>
   );
 }
 

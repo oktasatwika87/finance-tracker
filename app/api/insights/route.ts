@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 
 // GET /api/insights
 // Return insight TERAKHIR milik user (atau null kalau belum pernah).
-// History/list bukan scope fase ini.
+// Yang lebih lama ada di /api/insights/history.
 export async function GET() {
   const supabase = await createClient();
   const {

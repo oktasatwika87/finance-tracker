@@ -531,12 +531,25 @@
   /* Label di atas bar yang disentuh. */
   .k-label-bar { transition: transform var(--spring-snappy-dur) var(--spring-snappy); }
 
+  /* Riwayat analisis: item naik 16px satu-satu. Yang baru turun dari Hasil
+     terakhir masuk dari atas, setelah tempatnya kosong. */
+  @keyframes k-riwayat { from { opacity: 0; transform: translateY(var(--dari, var(--shift-md))); } }
+  .k-riwayat-awal,
+  .k-riwayat-baru {
+    animation: k-riwayat var(--dur-smooth) var(--ease-out) backwards;
+    animation-delay: calc(var(--tunda, 0ms) + var(--i, 0) * var(--stagger-item));
+  }
+  .k-riwayat-awal { --tunda: 240ms; }
+  .k-riwayat-baru.is-atas { --dari: -12px; --tunda: 100ms; }
+
   /* Pindah tab: isi digeser pembungkus halaman, jadi kartu dalam gak
      ikut masuk satu-satu. */
   [data-arah="kiri"] .k-enter,
   [data-arah="kanan"] .k-enter,
   [data-arah="kiri"] .k-enter-left,
   [data-arah="kanan"] .k-enter-left,
+  [data-arah="kiri"] .k-riwayat-awal,
+  [data-arah="kanan"] .k-riwayat-awal,
   [data-arah="kiri"] .k-jatah,
   [data-arah="kanan"] .k-jatah,
   [data-arah="kiri"] .k-trx-judul,
@@ -803,6 +816,8 @@
   .k-enter-left,
   .k-muncul,
   .acc-enter,
+  .k-riwayat-awal,
+  .k-riwayat-baru,
   .k-trx-judul,
   .k-trx-ringkas,
   .k-trx-cari,

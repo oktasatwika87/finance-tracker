@@ -98,6 +98,33 @@ export function formatTanggalPanjang(iso: string): string {
   return TANGGAL_PANJANG.format(new Date(`${iso}T00:00:00Z`));
 }
 
+// Hari sebuah analisis dibuat: "Jumat, 9 Okt", plus tahun kalau sudah lewat
+// tahun. Zona dikirim pemanggil, jadi hasilnya sama di server dan client.
+export function formatHariDibuat(
+  iso: string,
+  zona: string,
+  tahunIni: string,
+): string {
+  const tanggal = new Intl.DateTimeFormat('en-CA', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: zona,
+  }).format(new Date(iso));
+  return tanggal.startsWith(tahunIni)
+    ? formatDay(tanggal)
+    : formatTanggalPanjang(tanggal);
+}
+
+// Periode analisis, mis. "17 Sep - 16 Okt". Bulannya selalu ditulis dua-duanya.
+export function formatPeriode(
+  start: string | null | undefined,
+  end: string | null | undefined,
+): string | undefined {
+  if (!start || !end) return undefined;
+  return `${formatTanggalPendek(start)} – ${formatTanggalPendek(end)}`;
+}
+
 // Rentang tanggal buat header dan ringkasan, mis. "1-17 Okt" dan
 // "1-17 Okt 2026". Pemisah pakai en dash, sama seperti desain.
 export function formatRentang(start: string, end: string): string {

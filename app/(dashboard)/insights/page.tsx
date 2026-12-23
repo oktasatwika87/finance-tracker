@@ -3,13 +3,15 @@ import { createClient } from '@/lib/supabase/server';
 import { getInsightQuota } from '@/lib/rate-limit';
 import { getActiveDays } from '@/lib/insight-summary';
 import { MIN_TX_FOR_INSIGHT } from '@/lib/insight-period';
+import { BATAS_RIWAYAT, potongHalaman } from '@/lib/insight-history';
+import { ambilInsight } from '@/lib/insight-history-data';
+import { getTimezone, getToday } from '@/lib/date';
 import { AnalisisHalaman } from '@/components/insights/AnalisisHalaman';
-import type { Insight } from '@/types';
 
 export const metadata = { title: 'Analisis' };
 
-// Data awal halaman: insight terakhir, sisa jatah, dan hari yang punya
-// transaksi. RLS otomatis batasin ke data milik user yang login.
+// Data awal halaman: insight terakhir, 10 riwayat setelahnya, sisa jatah,
+// dan hari yang punya transaksi. RLS otomatis batasin ke data milik user yang login.
 async function ambilData() {
   const supabase = await createClient();
   const {
@@ -18,21 +20,20 @@ async function ambilData() {
   if (!user) return null;
 
   try {
-    const [terakhir, quota, hari] = await Promise.all([
-      supabase
-        .from('insights')
-        .select(
-          'id, user_id, content, model, prompt_version, period_start, period_end, created_at',
-        )
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
+    const [insights, quota, hari] = await Promise.all([
+      // Satu buat Hasil terakhir, satu lagi buat tahu masih ada sisanya.
+      ambilInsight(supabase, user.id, BATAS_RIWAYAT + 2),
       getInsightQuota(user.id),
       getActiveDays(),
     ]);
-    if (terakhir.error) throw new Error(terakhir.error.message);
-
-    return { insight: terakhir.data as Insight | null, quota, ...hari };
+    return {
+      insight: insights[0] ?? null,
+      riwayat: potongHalaman(insights.slice(1), BATAS_RIWAYAT),
+      quota,
+      zona: getTimezone(),
+      tahunIni: getToday().slice(0, 4),
+      ...hari,
+    };
   } catch (err) {
     console.error('Gagal memuat halaman analisis', err);
     return null;
