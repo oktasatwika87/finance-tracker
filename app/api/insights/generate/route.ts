@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { checkInsightRateLimit } from '@/lib/rate-limit';
+import {
+  checkInsightRateLimit,
+  getInsightQuota,
+  type InsightQuota,
+} from '@/lib/rate-limit';
+import { MIN_TX_FOR_INSIGHT } from '@/lib/insight-period';
 import { buildInsightSummary } from '@/lib/insight-summary';
 import {
   generateInsight,
@@ -8,7 +13,16 @@ import {
   PROMPT_VERSION,
 } from '@/lib/gemini';
 
-const MIN_TX_FOR_INSIGHT = 8;
+// Sisa jatah ikut di tiap respons. Kalau hitungannya gagal, respons utamanya
+// tetap dikirim tanpa jatah.
+async function ambilJatah(userId: string): Promise<InsightQuota | null> {
+  try {
+    return await getInsightQuota(userId);
+  } catch (err) {
+    console.error('Gagal ambil jatah analisis', err);
+    return null;
+  }
+}
 
 // POST /api/insights/generate
 // Validasi (rate limit + kecukupan data) semua di server; client
@@ -29,7 +43,10 @@ export async function POST() {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json(
-      { error: `Gagal cek rate limit: ${message}` },
+      {
+        error: `Gagal cek rate limit: ${message}`,
+        quota: await ambilJatah(user.id),
+      },
       { status: 500 }
     );
   }
@@ -37,7 +54,11 @@ export async function POST() {
   if (!rateResult.allowed) {
     if (rateResult.cached) {
       return NextResponse.json(
-        { ...rateResult.insight, cached: true },
+        {
+          ...rateResult.insight,
+          cached: true,
+          quota: await ambilJatah(user.id),
+        },
         { status: 200 }
       );
     }
@@ -45,6 +66,7 @@ export async function POST() {
       {
         error: 'Batas harian tercapai (maksimal 3 insight per hari). Coba lagi besok.',
         reason: 'daily_cap',
+        quota: await ambilJatah(user.id),
       },
       { status: 429 }
     );
@@ -57,7 +79,10 @@ export async function POST() {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json(
-      { error: `Gagal membangun ringkasan: ${message}` },
+      {
+        error: `Gagal membangun ringkasan: ${message}`,
+        quota: await ambilJatah(user.id),
+      },
       { status: 500 }
     );
   }
@@ -68,6 +93,8 @@ export async function POST() {
         error: 'data belum cukup untuk dianalisis',
         currentTxCount: summary.currentTxCount,
         minTxCount: MIN_TX_FOR_INSIGHT,
+        activeDays: summary.activeDays,
+        quota: await ambilJatah(user.id),
       },
       { status: 400 }
     );
@@ -80,7 +107,10 @@ export async function POST() {
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';
     return NextResponse.json(
-      { error: `Gagal menghasilkan insight: ${message}` },
+      {
+        error: `Gagal menghasilkan insight: ${message}`,
+        quota: await ambilJatah(user.id),
+      },
       { status: 500 }
     );
   }
@@ -104,10 +134,16 @@ export async function POST() {
   if (insertError || !inserted) {
     const message = insertError?.message ?? 'Insert mengembalikan null';
     return NextResponse.json(
-      { error: `Gagal menyimpan insight: ${message}` },
+      {
+        error: `Gagal menyimpan insight: ${message}`,
+        quota: await ambilJatah(user.id),
+      },
       { status: 500 }
     );
   }
 
-  return NextResponse.json(inserted, { status: 201 });
+  return NextResponse.json(
+    { ...inserted, quota: await ambilJatah(user.id) },
+    { status: 201 }
+  );
 }

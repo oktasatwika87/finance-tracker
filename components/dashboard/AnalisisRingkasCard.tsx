@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { formatTanggalPendek } from '@/lib/format';
+import { useWaktuRelatif } from '@/lib/use-waktu-relatif';
 
 export type InsightRingkas = {
   content: string;
@@ -13,46 +13,14 @@ export type InsightRingkas = {
   period_end: string | null;
 };
 
-// Intl.RelativeTimeFormat dengan locale Indonesia, style long
-// ("1 jam lalu", "2 hari lagi"), lebih natural dari "1 jam yang lalu".
-const relFmt = new Intl.RelativeTimeFormat('id-ID', { numeric: 'auto' });
-
-function relativeTime(iso: string): string {
-  const diffMs = new Date(iso).getTime() - Date.now();
-  const absSec = Math.abs(diffMs) / 1000;
-
-  // Pilih unit terbesar yang masih >= 1.
-  if (absSec < 60) return relFmt.format(Math.round(diffMs / 1000), 'second');
-  if (absSec < 3600) return relFmt.format(Math.round(diffMs / 60000), 'minute');
-  if (absSec < 86400) return relFmt.format(Math.round(diffMs / 3600000), 'hour');
-  if (absSec < 86400 * 30)
-    return relFmt.format(Math.round(diffMs / 86400000), 'day');
-  if (absSec < 86400 * 365)
-    return relFmt.format(Math.round(diffMs / (86400000 * 30)), 'month');
-  return relFmt.format(Math.round(diffMs / (86400000 * 365)), 'year');
-}
-
 // Kartu Analisis ringkas: cuplikan analisis terakhir. Kalau belum pernah
 // ada analisis, kartu ini nunjukin "Belum ada analisis.".
-//
-// Waktu relatifnya dihitung setelah mount, biar render pertama client
-// sama dengan server.
 export function AnalisisRingkasCard({
   insight,
 }: {
   insight: InsightRingkas | null;
 }) {
-  const [waktu, setWaktu] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!insight) return;
-    // Ditunda sebentar, biar waktu relatifnya dihitung setelah mount.
-    const timer = setTimeout(
-      () => setWaktu(relativeTime(insight.created_at)),
-      0,
-    );
-    return () => clearTimeout(timer);
-  }, [insight]);
+  const waktu = useWaktuRelatif(insight?.created_at);
 
   const periode =
     insight?.period_start && insight.period_end

@@ -390,8 +390,8 @@
   }
   /* Dari tab lain: seluruh isi masuk 24px dari arah tab, 400ms, tanpa
      jeda per baris. */
-  .k-trx-masuk-kiri { animation: k-in-left var(--dur-smooth) var(--ease-out) both; }
-  .k-trx-masuk-kanan { animation: k-in-right var(--dur-smooth) var(--ease-out) both; }
+  .k-masuk-kiri { animation: k-in-left var(--dur-smooth) var(--ease-out) both; }
+  .k-masuk-kanan { animation: k-in-right var(--dur-smooth) var(--ease-out) both; }
   /* Di desktop daftar masuk sebagai satu kesatuan, kolom kanan menyusul
      60ms kemudian. */
   @media (min-width: 1024px) {
@@ -432,6 +432,10 @@
      ikut masuk satu-satu. */
   [data-arah="kiri"] .k-enter,
   [data-arah="kanan"] .k-enter,
+  [data-arah="kiri"] .k-enter-left,
+  [data-arah="kanan"] .k-enter-left,
+  [data-arah="kiri"] .k-jatah,
+  [data-arah="kanan"] .k-jatah,
   [data-arah="kiri"] .k-trx-judul,
   [data-arah="kanan"] .k-trx-judul,
   [data-arah="kiri"] .k-trx-ringkas,
@@ -504,6 +508,18 @@
     0% { opacity: 0; }
     6%, 58% { opacity: 1; }
     64%, 100% { opacity: 0; }
+  }
+
+  /* Segmen jatah harian: tumbuh dari kiri saat halaman dibuka, menyusut ke
+     kiri waktu jatahnya kepakai. */
+  .k-jatah {
+    transform-origin: 0 50%;
+    transition: transform var(--spring-smooth-dur) var(--spring-smooth) 300ms;
+    animation: k-grow-x var(--spring-smooth-dur) var(--spring-smooth) backwards;
+    animation-delay: calc(300ms + var(--d, 0) * var(--stagger-item));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .k-jatah { transition: none; animation: none; }
   }
 
   /* Teks tahap Analisis: yang baru naik dari balik mask, yang lama naik keluar */
@@ -692,8 +708,8 @@
   .k-trx-daftar,
   .k-trx-filter,
   .k-trx-chip,
-  .k-trx-masuk-kiri,
-  .k-trx-masuk-kanan,
+  .k-masuk-kiri,
+  .k-masuk-kanan,
   .k-trx-baris,
   .k-mask__in,
   .k-reveal__line,

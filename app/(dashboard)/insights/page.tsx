@@ -1,43 +1,73 @@
+import type { CSSProperties, ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/server';
-import { AIInsightPanel } from '@/components/insights/AIInsightPanel';
+import { getInsightQuota } from '@/lib/rate-limit';
+import { getActiveDays } from '@/lib/insight-summary';
+import { MIN_TX_FOR_INSIGHT } from '@/lib/insight-period';
+import { AnalisisHalaman } from '@/components/insights/AnalisisHalaman';
+import type { Insight } from '@/types';
 
-// Server component: query insight terakhir langsung ke Supabase
-// (RLS otomatis filter ke data milik user yang sedang login) buat
-// initial state panel. RLS ngejamin user lain gak bakal keliatan.
-export default async function InsightsPage() {
+export const metadata = { title: 'Analisis' };
+
+// Data awal halaman: insight terakhir, sisa jatah, dan hari yang punya
+// transaksi. RLS otomatis batasin ke data milik user yang login.
+async function ambilData() {
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
 
-  const { data: latestInsight, error } = await supabase
-    .from('insights')
-    .select(
-      'id, user_id, content, model, prompt_version, period_start, period_end, created_at'
-    )
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  try {
+    const [terakhir, quota, hari] = await Promise.all([
+      supabase
+        .from('insights')
+        .select(
+          'id, user_id, content, model, prompt_version, period_start, period_end, created_at',
+        )
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      getInsightQuota(user.id),
+      getActiveDays(),
+    ]);
+    if (terakhir.error) throw new Error(terakhir.error.message);
+
+    return { insight: terakhir.data as Insight | null, quota, ...hari };
+  } catch (err) {
+    console.error('Gagal memuat halaman analisis', err);
+    return null;
+  }
+}
+
+export default async function InsightsPage() {
+  const data = await ambilData();
 
   return (
-    <div className="px-4 md:px-6 py-5 md:py-6 max-w-[800px] mx-auto">
-      <header className="mb-5">
-        <h1 className="mt-0 mb-0.5 text-[22px] font-semibold tracking-tight">
-          Analisis Keuanganku
-        </h1>
-        <p className="mt-0 text-sm text-fg-muted">
-          30 hari terakhir dibanding 30 hari sebelumnya.
-        </p>
-      </header>
-
-      {error && (
-        <p className="text-expense text-sm mb-4" role="alert">
-          Gagal memuat insight: {error.message}
+    <Halaman>
+      {data ? (
+        <AnalisisHalaman {...data} minTx={MIN_TX_FOR_INSIGHT} />
+      ) : (
+        <p role="alert" className="text-body text-expense">
+          Gagal memuat data. Coba muat ulang halaman.
         </p>
       )}
+    </Halaman>
+  );
+}
 
-      <AIInsightPanel
-        initialInsight={
-          (latestInsight ?? null) as import('@/types').Insight | null
-        }
-      />
+function Halaman({ children }: { children: ReactNode }) {
+  return (
+    <div className="px-4 py-4 md:px-8 md:pt-8 md:pb-12">
+      <header
+        className="k-enter-left mb-4 grid gap-1 md:mb-6"
+        style={{ '--i': 0 } as CSSProperties}
+      >
+        <h1 className="text-heading">Analisis</h1>
+        <p className="text-caption text-fg-muted">
+          30 hari terakhir dibanding 30 hari sebelumnya
+        </p>
+      </header>
+      {children}
     </div>
   );
 }

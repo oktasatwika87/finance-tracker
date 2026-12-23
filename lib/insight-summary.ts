@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { getTimezone } from '@/lib/date';
+import { getInsightPeriods, tandaiHariAktif } from '@/lib/insight-period';
 
 // Hasil agregasi + ringkasan teks untuk prompt Gemini.
 // currentTxCount dipake di route handler sebagai guard "data belum cukup".
@@ -7,6 +8,8 @@ export type InsightSummaryResult = {
   period: { start: string; end: string };
   periodPrev: { start: string; end: string };
   currentTxCount: number;
+  /** 30 penanda hari yang punya transaksi, dari lama ke baru. */
+  activeDays: boolean[];
   summaryText: string;
 };
 
@@ -45,19 +48,6 @@ function todayInTz(tz: string): string {
   return `${y}-${m}-${d}`;
 }
 
-// Tambah/kurang hari pada string YYYY-MM-DD. Math-nya pake Date UTC
-// midnight biar stabil lintas DST & month boundary (subtractDays dari
-// 2026-03-01 => 2026-02-28, dst).
-function shiftDays(yyyy_mm_dd: string, days: number): string {
-  const [y, m, d] = yyyy_mm_dd.split('-').map(Number);
-  const ms = Date.UTC(y, m - 1, d) + days * 86400 * 1000;
-  const date = new Date(ms);
-  const yy = date.getUTCFullYear();
-  const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(date.getUTCDate()).padStart(2, '0');
-  return `${yy}-${mm}-${dd}`;
-}
-
 function categoryNameOf(row: TxRow): string {
   const c = row.categories;
   if (!c) return 'Tanpa Kategori';
@@ -65,17 +55,38 @@ function categoryNameOf(row: TxRow): string {
   return c.name;
 }
 
+// Hari yang punya transaksi dan jumlah transaksinya, buat halaman Analisis.
+export async function getActiveDays(): Promise<{
+  activeDays: boolean[];
+  txCount: number;
+}> {
+  const { current } = getInsightPeriods(todayInTz(getTimezone()));
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('date')
+    .gte('date', current.start)
+    .lte('date', current.end);
+
+  if (error) {
+    throw new Error(`Gagal query hari aktif: ${error.message}`);
+  }
+
+  const dates = (data ?? []).map((r) => r.date as string);
+  return {
+    activeDays: tandaiHariAktif(dates, current.start),
+    txCount: dates.length,
+  };
+}
+
 export async function buildInsightSummary(): Promise<InsightSummaryResult> {
   const tz = getTimezone();
   const today = todayInTz(tz);
 
-  // Periode "saat ini" = 30 hari terakhir sampai hari ini (inclusive).
-  // start = today - 29 biar panjangnya 30 hari.
-  const currentEnd = today;
-  const currentStart = shiftDays(today, -29);
-  // Periode sebelumnya = 30 hari sebelum currentStart (gak overlap).
-  const prevEnd = shiftDays(currentStart, -1);
-  const prevStart = shiftDays(prevEnd, -29);
+  const { current, prev } = getInsightPeriods(today);
+  const { start: currentStart, end: currentEnd } = current;
+  const { start: prevStart, end: prevEnd } = prev;
 
   const queryStart = prevStart;
   const queryEnd = currentEnd;
@@ -218,6 +229,10 @@ export async function buildInsightSummary(): Promise<InsightSummaryResult> {
     period: { start: currentStart, end: currentEnd },
     periodPrev: { start: prevStart, end: prevEnd },
     currentTxCount,
+    activeDays: tandaiHariAktif(
+      currentRows.map((r) => r.date),
+      currentStart,
+    ),
     summaryText: lines.join('\n'),
   };
 }

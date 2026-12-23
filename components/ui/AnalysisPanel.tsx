@@ -2,7 +2,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/lib/cn';
+import { DUR, easeOut, exit as keluar } from '@/lib/motion';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Icon } from './Icon';
@@ -41,6 +43,20 @@ const TAHAP = [
 
 const KAPTION =
   'Teks dibuat Gemini dari ringkasan transaksimu, bukan dari daftar transaksi mentah.';
+
+// Arah masuk isi panel: catatan batas dan pesan gagal turun, sisanya naik.
+// Hasil baru gak ikut, barisnya sudah naik sendiri dari balik mask.
+const MASUK_Y: Record<AnalysisState, number> = {
+  idle: 12,
+  loading: 12,
+  result: 0,
+  cached: 16,
+  limit: -12,
+  insufficient: 12,
+  error: -8,
+};
+
+const masuk = { duration: DUR.smooth / 1000, ease: easeOut };
 
 // Kisi 30 hari: 6 kolom kali 5 baris. Sel terisi brand, sel kosong grid.
 function Kisi({
@@ -178,7 +194,7 @@ function HasilTeks({ text }: { text: string }) {
   const kata = text.match(/\S+\s*/g) ?? [];
 
   return (
-    <p ref={ref} className="text-body text-fg">
+    <p ref={ref} className="max-w-[68ch] text-body text-fg">
       {baris === null
         ? kata.map((k, i) => (
             <span key={i} data-kata="true">
@@ -256,7 +272,7 @@ export function AnalysisPanel({
   } else if (state === 'cached') {
     isi = (
       <>
-        <p className="text-body text-fg">{text}</p>
+        <p className="max-w-[68ch] text-body text-fg">{text}</p>
         <div className="flex items-center gap-3 rounded-control bg-surface-raised p-3 text-caption text-fg-muted">
           <Illustration name="jampasir" size={56} />
           <span>
@@ -283,7 +299,7 @@ export function AnalysisPanel({
             </span>
           </div>
         </div>
-        <p className="text-body text-fg">{text}</p>
+        <p className="max-w-[68ch] text-body text-fg">{text}</p>
         <p className="text-caption text-fg-muted">{KAPTION}</p>
       </>
     );
@@ -359,9 +375,35 @@ export function AnalysisPanel({
           <Icon name="analisis" size={18} />
         </span>
         <h3 className="flex-1 text-title">Analisis</h3>
-        {meta}
+        {meta ? (
+          <motion.span
+            key={state}
+            initial={{ opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={masuk}
+            className="inline-flex"
+          >
+            {meta}
+          </motion.span>
+        ) : null}
       </div>
-      {isi}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={state}
+          initial={
+            state === 'result' ? false : { opacity: 0, y: MASUK_Y[state] }
+          }
+          animate={{ opacity: 1, y: 0, transition: masuk }}
+          exit={{
+            opacity: 0,
+            y: state === 'loading' ? -8 : 8,
+            transition: keluar,
+          }}
+          className="grid gap-4"
+        >
+          {isi}
+        </motion.div>
+      </AnimatePresence>
     </Card>
   );
 }

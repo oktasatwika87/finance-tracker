@@ -2,6 +2,37 @@ import { createClient } from '@/lib/supabase/server';
 import { getTodayRangeInTz } from '@/lib/date';
 import type { Insight } from '@/types';
 
+/** Maksimal analisis baru per hari. */
+export const DAILY_INSIGHT_CAP = 3;
+
+export type InsightQuota = { used: number; limit: number; remaining: number };
+
+// Jumlah insight user yang dibuat hari ini (di APP_TIMEZONE).
+export async function countInsightsToday(userId: string): Promise<number> {
+  const supabase = await createClient();
+  const { startIso, endIso } = getTodayRangeInTz();
+  const { count, error } = await supabase
+    .from('insights')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .gte('created_at', startIso)
+    .lt('created_at', endIso);
+
+  if (error) {
+    throw new Error(`Gagal hitung insight harian: ${error.message}`);
+  }
+  return count ?? 0;
+}
+
+export async function getInsightQuota(userId: string): Promise<InsightQuota> {
+  const used = await countInsightsToday(userId);
+  return {
+    used,
+    limit: DAILY_INSIGHT_CAP,
+    remaining: Math.max(0, DAILY_INSIGHT_CAP - used),
+  };
+}
+
 export type CheckInsightRateLimitResult =
   | { allowed: true }
   | { allowed: false; cached: true; insight: Insight }
@@ -63,21 +94,8 @@ export async function checkInsightRateLimit(
     }
   }
 
-  // 2. Daily cap: hitung baris insights user yang created_at-nya hari ini
-  // (di APP_TIMEZONE).
-  const { startIso, endIso } = getTodayRangeInTz();
-  const { count, error: countError } = await supabase
-    .from('insights')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .gte('created_at', startIso)
-    .lt('created_at', endIso);
-
-  if (countError) {
-    throw new Error(`Gagal hitung insight harian: ${countError.message}`);
-  }
-
-  if ((count ?? 0) >= 3) {
+  // 2. Daily cap.
+  if ((await countInsightsToday(userId)) >= DAILY_INSIGHT_CAP) {
     return { allowed: false, cached: false, reason: 'daily_cap' };
   }
 
