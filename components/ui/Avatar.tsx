@@ -2,6 +2,8 @@ import { cn } from '@/lib/cn';
 
 type AvatarProps = {
   email?: string | null;
+  /** Akun demo gak punya email, jadi inisialnya selalu D. */
+  demo?: boolean;
   /** 32 di header dan sidebar, 44 di sheet akun. */
   size?: 32 | 44;
   className?: string;
@@ -15,7 +17,7 @@ export function initials(email?: string | null): string {
 }
 
 // Avatar bulat berisi inisial email.
-export function Avatar({ email, size = 32, className }: AvatarProps) {
+export function Avatar({ email, demo = false, size = 32, className }: AvatarProps) {
   return (
     <span
       aria-hidden
@@ -26,7 +28,7 @@ export function Avatar({ email, size = 32, className }: AvatarProps) {
         className,
       )}
     >
-      {initials(email)}
+      {demo ? 'D' : initials(email)}
     </span>
   );
 }

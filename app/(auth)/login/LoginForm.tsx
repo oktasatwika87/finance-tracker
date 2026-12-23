@@ -3,21 +3,39 @@
 import { useActionState, useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import Link from 'next/link';
+import { unstable_rethrow } from 'next/navigation';
 import { useAuth, useSudahHidrasi } from '@/components/auth/AuthEmailContext';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { PesanGalat } from '@/components/ui/PesanGalat';
 import { PasswordInput, TextInput } from '@/components/ui/TextInput';
 import { cn } from '@/lib/cn';
-import { login } from './actions';
+import { login, startDemo } from './actions';
+import type { LoginState } from './actions';
 
 type Props = {
   /** Pesan dari callback auth, mis. link konfirmasi kedaluwarsa. */
   pesanCallback?: string;
 };
 
+// Kalau koneksinya putus, action-nya gak sempat membalas. Tanpa ditangkap
+// halamannya jadi error. Pindah halaman dari server juga lewat sini, makanya
+// harus dilempar lagi.
+async function mulaiDemo(): Promise<LoginState> {
+  try {
+    return await startDemo();
+  } catch (e) {
+    unstable_rethrow(e);
+    return { error: 'Tidak bisa tersambung. Cek koneksi, lalu coba lagi.' };
+  }
+}
+
 export function LoginForm({ pesanCallback }: Props) {
   const [state, formAction, isPending] = useActionState(login, null);
+  const [demo, demoAction, demoPending] = useActionState(mulaiDemo, null);
+  const sibuk = isPending || demoPending;
+  // Yang tampil cuma pesan dari tombol yang terakhir dipakai.
+  const [lewatDemo, setLewatDemo] = useState(false);
   const { email, setEmail } = useAuth();
 
   // Kata sandi dikontrol, biar isinya gak hilang setelah form dikirim.
@@ -61,11 +79,11 @@ export function LoginForm({ pesanCallback }: Props) {
   }, [state]);
 
   const errorEmail =
-    !isPending && state?.fieldErrors?.email && !sentuh.email
+    !isPending && !lewatDemo && state?.fieldErrors?.email && !sentuh.email
       ? state.fieldErrors.email
       : undefined;
   const errorSandi =
-    !isPending && state?.fieldErrors?.password && !sentuh.password
+    !isPending && !lewatDemo && state?.fieldErrors?.password && !sentuh.password
       ? state.fieldErrors.password
       : undefined;
 
@@ -106,7 +124,10 @@ export function LoginForm({ pesanCallback }: Props) {
         noValidate
         // Reset penanda "sudah diketik" tiap kali form dikirim, biar
         // pesan error yang baru muncul.
-        onSubmit={() => setSentuh({ email: false, password: false })}
+        onSubmit={() => {
+          setSentuh({ email: false, password: false });
+          setLewatDemo(false);
+        }}
       >
         <div
           className="auth-enter min-w-0"
@@ -126,7 +147,7 @@ export function LoginForm({ pesanCallback }: Props) {
               setEmail(e.target.value);
               setSentuh((s) => ({ ...s, email: true }));
             }}
-            disabled={isPending}
+            disabled={sibuk}
             error={errorEmail}
             shakeKey={state?.fieldErrors?.email ? state : undefined}
           />
@@ -147,7 +168,7 @@ export function LoginForm({ pesanCallback }: Props) {
               setPassword(e.target.value);
               setSentuh((s) => ({ ...s, password: true }));
             }}
-            disabled={isPending}
+            disabled={sibuk}
             error={errorSandi}
             shakeKey={
               state?.fieldErrors?.password || state?.getar ? state : undefined
@@ -155,13 +176,19 @@ export function LoginForm({ pesanCallback }: Props) {
           />
         </div>
 
-        <PesanGalat teks={isPending ? null : state?.error} />
+        <PesanGalat teks={sibuk || lewatDemo ? null : state?.error} />
 
         <div
           className="auth-enter pt-2"
           style={{ '--i': 4 } as CSSProperties}
         >
-          <Button type="submit" size="l" block loading={isPending}>
+          <Button
+            type="submit"
+            size="l"
+            block
+            loading={isPending}
+            disabled={demoPending}
+          >
             Masuk
           </Button>
         </div>
@@ -170,9 +197,46 @@ export function LoginForm({ pesanCallback }: Props) {
             kode actionnya. */}
       </form>
 
+      <div
+        className="auth-enter grid gap-4"
+        style={{ '--i': 5 } as CSSProperties}
+      >
+        <div className="flex items-center gap-3 text-label text-fg-muted">
+          <span aria-hidden className="h-px flex-1 bg-line" />
+          atau
+          <span aria-hidden className="h-px flex-1 bg-line" />
+        </div>
+
+        <form
+          action={demoAction}
+          className="relative grid gap-3"
+          onSubmit={() => setLewatDemo(true)}
+        >
+          <PesanGalat teks={sibuk || !lewatDemo ? null : demo?.error} />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="l"
+            block
+            loading={demoPending}
+            disabled={isPending}
+            aria-describedby="demo-keterangan"
+          >
+            Coba tanpa daftar
+          </Button>
+          <p
+            id="demo-keterangan"
+            className="text-center text-label text-fg-muted"
+          >
+            Langsung masuk dengan data contoh. Data demo dihapus otomatis
+            setelah 7 hari.
+          </p>
+        </form>
+      </div>
+
       <p
         className="auth-enter mt-auto flex items-center justify-center gap-1 text-body text-fg-muted lg:border-t lg:border-line lg:pt-4"
-        style={{ '--i': 5 } as CSSProperties}
+        style={{ '--i': 6 } as CSSProperties}
       >
         <span>Belum punya akun?</span>
         <Link

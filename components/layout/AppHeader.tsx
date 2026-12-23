@@ -4,7 +4,13 @@ import { Avatar } from '@/components/ui/Avatar';
 import { useAccount } from './AccountSheet';
 
 // Header HP: wordmark di kiri, tombol akun berisi inisial email di kanan.
-export function AppHeader({ email }: { email: string }) {
+export function AppHeader({
+  email,
+  isDemo = false,
+}: {
+  email: string;
+  isDemo?: boolean;
+}) {
   const { openAccount } = useAccount();
 
   return (
@@ -15,11 +21,11 @@ export function AppHeader({ email }: { email: string }) {
       <button
         type="button"
         onClick={openAccount}
-        aria-label={`Akun ${email}`}
+        aria-label={isDemo ? 'Akun demo' : `Akun ${email}`}
         aria-haspopup="dialog"
         className="grid h-(--control-m) w-(--control-m) place-items-center rounded-full transition-[scale_var(--spring-snappy-dur)_var(--spring-snappy)] active:scale-(--press-scale)"
       >
-        <Avatar email={email} />
+        <Avatar email={email} demo={isDemo} />
       </button>
     </header>
   );

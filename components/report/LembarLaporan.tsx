@@ -21,7 +21,8 @@ const STATUS: Record<BudgetStatus, string> = {
 };
 
 type Props = {
-  email: string;
+  /** Email pemilik laporan, atau "Akun demo". */
+  akun: string;
   today: string;
   rekap: Recap;
   /** null buat bulan lampau, karena batas anggaran gak disimpan per bulan. */
@@ -34,7 +35,7 @@ type Props = {
 
 // Satu lembar laporan. Dirender di server dan isinya diam semua.
 export function LembarLaporan({
-  email,
+  akun,
   today,
   rekap,
   anggaran,
@@ -56,7 +57,7 @@ export function LembarLaporan({
           <h1>Laporan Keuangan · {formatBulanTahunPanjang(month)}</h1>
         </div>
         <p className="lp-redup">
-          {email} · dicetak {formatTanggalPendekTahun(today)} · data s.d.{' '}
+          {akun} · dicetak {formatTanggalPendekTahun(today)} · data s.d.{' '}
           {formatTanggalPendek(end)}
         </p>
         {belumDihitung > 0 ? (

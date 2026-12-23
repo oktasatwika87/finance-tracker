@@ -6,6 +6,7 @@ import { AccountSheetProvider } from '@/components/layout/AccountSheet';
 import { NavDirectionProvider } from '@/components/layout/NavDirection';
 import { TransactionSheetProvider } from '@/components/transactions/TransactionSheetContext';
 import { ToastProvider, Toaster } from '@/components/ui/Toast';
+import { isDemoUser } from '@/lib/auth';
 import { getToday } from '@/lib/date';
 
 export default async function DashboardLayout({
@@ -16,6 +17,7 @@ export default async function DashboardLayout({
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   const email = user?.email ?? '';
+  const isDemo = isDemoUser(user);
 
   // Kategori buat sheet transaksi. Diambil sekali di sini, bukan tiap
   // kali sheet dibuka. RLS otomatis batasin ke global + milik sendiri.
@@ -31,12 +33,12 @@ export default async function DashboardLayout({
         today={getToday()}
       >
         <NavDirectionProvider>
-          <AccountSheetProvider email={email}>
+          <AccountSheetProvider email={email} isDemo={isDemo}>
             <div className="flex min-h-dvh bg-canvas md:items-start">
-              <Sidebar email={email} />
+              <Sidebar email={email} isDemo={isDemo} />
 
               <div className="flex min-w-0 flex-1 flex-col">
-                <AppHeader email={email} />
+                <AppHeader email={email} isDemo={isDemo} />
 
                 {/* Isi yang masuk dari kanan sempat lewat tepi layar. Dipotong
                     pakai clip, bukan hidden, biar header tanggal tetap nempel. */}

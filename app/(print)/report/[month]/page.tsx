@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LembarLaporan } from '@/components/report/LembarLaporan';
 import { TombolLaporan } from '@/components/report/TombolLaporan';
+import { isDemoUser } from '@/lib/auth';
 import { buildBudgetOverview } from '@/lib/budget';
 import { ambilAnggaran } from '@/lib/budget-data';
 import { getToday } from '@/lib/date';
@@ -72,7 +73,7 @@ export default async function ReportPage({
     <>
       <TombolLaporan month={month} />
       <LembarLaporan
-        email={user?.email ?? ''}
+        akun={isDemoUser(user) ? 'Akun demo' : (user?.email ?? '')}
         today={today}
         rekap={data.rekap}
         anggaran={data.anggaran}

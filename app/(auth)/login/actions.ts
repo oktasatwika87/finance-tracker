@@ -129,7 +129,7 @@ async function isiDataDemo(supabase: Supabase, userId: string) {
 }
 
 export async function startDemo(): Promise<LoginState> {
-  const gagal = { error: 'Mode demo lagi tidak tersedia. Coba lagi nanti.' };
+  const gagal = { error: 'Mode demo sedang tidak bisa dibuka. Coba beberapa menit lagi.' };
   const supabase = await createClient();
 
   // Sesi yang masih nyala jangan ditimpa akun demo baru.

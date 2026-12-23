@@ -38,9 +38,11 @@ export function useAccount(): AccountValue {
 // Satu provider buat dua pemicu: avatar di header HP dan baris akun di sidebar.
 export function AccountSheetProvider({
   email,
+  isDemo = false,
   children,
 }: {
   email: string;
+  isDemo?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -60,6 +62,7 @@ export function AccountSheetProvider({
         open={open}
         onClose={() => setOpen(false)}
         email={email}
+        isDemo={isDemo}
       />
     </AccountContext.Provider>
   );
@@ -70,12 +73,15 @@ export function AccountSheet({
   open,
   onClose,
   email,
+  isDemo = false,
 }: {
   open: boolean;
   onClose: () => void;
   email: string;
+  isDemo?: boolean;
 }) {
   const [, aksiKeluar, keluar] = useActionState(logout, undefined);
+  const nama = isDemo ? 'Akun demo' : email;
 
   return (
     <Sheet open={open} onClose={onClose} title="Akun" variant="auto">
@@ -83,12 +89,16 @@ export function AccountSheet({
         className="acc-enter mb-5 flex min-w-0 items-center gap-3"
         style={{ '--i': 0 } as CSSProperties}
       >
-        <Avatar email={email} size={44} />
+        <Avatar email={email} demo={isDemo} size={44} />
         <div className="grid min-w-0 gap-0.5">
-          <span className="truncate text-body-strong text-fg" title={email}>
-            {email}
+          <span className="truncate text-body-strong text-fg" title={nama}>
+            {nama}
           </span>
-          <span className="text-label text-fg-muted">Masuk dengan email</span>
+          <span className="text-label text-fg-muted">
+            {isDemo
+              ? 'Data contoh, dihapus otomatis 7 hari setelah dibuat'
+              : 'Masuk dengan email'}
+          </span>
         </div>
       </div>
 
@@ -103,10 +113,19 @@ export function AccountSheet({
             icon="keluar"
             block
             loading={keluar}
+            aria-describedby={isDemo ? 'demo-keluar' : undefined}
           >
             Keluar
           </Button>
         </form>
+        {isDemo ? (
+          <p
+            id="demo-keluar"
+            className="mt-2 text-center text-label text-fg-muted"
+          >
+            Setelah keluar, data demo ini tidak bisa dibuka lagi.
+          </p>
+        ) : null}
       </div>
     </Sheet>
   );
