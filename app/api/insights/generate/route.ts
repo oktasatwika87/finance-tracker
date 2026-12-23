@@ -13,6 +13,9 @@ import {
   PROMPT_VERSION,
 } from '@/lib/gemini';
 
+// Detail aslinya cuma ke console, yang sampai ke layar selalu kalimat ini.
+const PESAN_GAGAL = 'Analisis gagal dibuat. Coba lagi sebentar lagi.';
+
 // Sisa jatah ikut di tiap respons. Kalau hitungannya gagal, respons utamanya
 // tetap dikirim tanpa jatah.
 async function ambilJatah(userId: string): Promise<InsightQuota | null> {
@@ -41,10 +44,10 @@ export async function POST() {
   try {
     rateResult = await checkInsightRateLimit(user.id);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('POST /api/insights/generate cek batas', err);
     return NextResponse.json(
       {
-        error: `Gagal cek rate limit: ${message}`,
+        error: PESAN_GAGAL,
         quota: await ambilJatah(user.id),
       },
       { status: 500 }
@@ -77,10 +80,10 @@ export async function POST() {
   try {
     summary = await buildInsightSummary();
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('POST /api/insights/generate ringkasan', err);
     return NextResponse.json(
       {
-        error: `Gagal membangun ringkasan: ${message}`,
+        error: PESAN_GAGAL,
         quota: await ambilJatah(user.id),
       },
       { status: 500 }
@@ -105,10 +108,10 @@ export async function POST() {
   try {
     content = await generateInsight(summary.summaryText);
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('POST /api/insights/generate gemini', err);
     return NextResponse.json(
       {
-        error: `Gagal menghasilkan insight: ${message}`,
+        error: PESAN_GAGAL,
         quota: await ambilJatah(user.id),
       },
       { status: 500 }
@@ -132,10 +135,10 @@ export async function POST() {
     .single();
 
   if (insertError || !inserted) {
-    const message = insertError?.message ?? 'Insert mengembalikan null';
+    console.error('POST /api/insights/generate simpan', insertError);
     return NextResponse.json(
       {
-        error: `Gagal menyimpan insight: ${message}`,
+        error: PESAN_GAGAL,
         quota: await ambilJatah(user.id),
       },
       { status: 500 }

@@ -226,28 +226,22 @@ function FormTransaksi({
           return;
         }
 
-        const res = await fetch(`/api/transactions/${asal.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-        if (!res.ok) {
-          throw new Error(await pesanGagal(res, 'Gagal menyimpan perubahan'));
-        }
-        const data = await res.json();
+        const data = await kirimTransaksi(
+          `/api/transactions/${asal.id}`,
+          'PATCH',
+          body,
+          'Gagal menyimpan perubahan',
+        );
         onSaved(data.id);
         push({ message: 'Perubahan disimpan' });
         kabariAnggaran(data);
       } else {
-        const res = await fetch('/api/transactions', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(hasil.data),
-        });
-        if (!res.ok) {
-          throw new Error(await pesanGagal(res, 'Gagal menyimpan transaksi'));
-        }
-        const data = await res.json();
+        const data = await kirimTransaksi(
+          '/api/transactions',
+          'POST',
+          hasil.data,
+          'Gagal menyimpan transaksi',
+        );
         onSaved(data.id);
         push({ message: 'Transaksi tersimpan' });
         kabariAnggaran(data);
@@ -380,6 +374,38 @@ function bedanya(
   if (baru.date !== asal.date) body.date = baru.date;
 
   return body;
+}
+
+type HasilSimpan = {
+  id: string;
+  category_id: string | null;
+  budgetAlert?: BudgetAlert | null;
+};
+
+// Kalau koneksinya putus, fetch melempar pesan bahasa Inggris dari browser.
+// Diganti di sini biar gak sampai ke layar.
+async function kirimTransaksi(
+  url: string,
+  method: 'POST' | 'PATCH',
+  body: unknown,
+  bawaan: string,
+): Promise<HasilSimpan> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    console.error('Gagal mengirim transaksi', err);
+    throw new Error(`${bawaan}. Cek koneksi internetmu.`);
+  }
+  if (res.status === 401) {
+    throw new Error('Sesi kamu sudah habis. Muat ulang halaman, lalu masuk lagi.');
+  }
+  if (!res.ok) throw new Error(await pesanGagal(res, bawaan));
+  return res.json();
 }
 
 // Ambil pesan dari respons API, kalau ada issues-nya digabung.

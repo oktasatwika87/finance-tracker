@@ -51,7 +51,8 @@ export async function PATCH(
     .maybeSingle();
 
   if (fetchError) {
-    return NextResponse.json({ error: fetchError.message }, { status: 500 });
+    console.error('PATCH /api/transactions/[id]', fetchError);
+    return NextResponse.json({ error: 'Gagal menyimpan perubahan' }, { status: 500 });
   }
   if (!existing) {
     return NextResponse.json({ error: 'Transaksi tidak ditemukan' }, { status: 404 });
@@ -114,7 +115,8 @@ export async function PATCH(
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('PATCH /api/transactions/[id]', error);
+    return NextResponse.json({ error: 'Gagal menyimpan perubahan' }, { status: 500 });
   }
 
   const budgetAlert = await cekTandaAnggaran(supabase, existing, data);
@@ -141,7 +143,8 @@ export async function DELETE(
     .eq('id', id);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('DELETE /api/transactions/[id]', error);
+    return NextResponse.json({ error: 'Gagal menghapus transaksi' }, { status: 500 });
   }
 
   if (!count) {

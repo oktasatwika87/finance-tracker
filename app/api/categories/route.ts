@@ -26,7 +26,8 @@ export async function GET(request: Request) {
 
   const { data, error } = await query;
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('GET /api/categories', error);
+    return NextResponse.json({ error: 'Gagal memuat kategori' }, { status: 500 });
   }
 
   return NextResponse.json(data);
