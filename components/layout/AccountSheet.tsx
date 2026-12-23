@@ -1,12 +1,24 @@
 'use client';
 
-import { createContext, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  useActionState,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { useFormStatus } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import { logout } from '@/app/(dashboard)/actions';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { Sheet } from '@/components/ui/Sheet';
+import { useToast } from '@/components/ui/Toast';
+import { DUR, exit as keluarCepat, smooth } from '@/lib/motion';
+import { useInstallPrompt, useSaatTerpasang } from '@/lib/use-install-prompt';
+import { usePrefersReducedMotion } from '@/lib/use-prefers-reduced-motion';
 
 type AccountValue = {
   /** Buka sheet atau dialog akun. */
@@ -34,6 +46,13 @@ export function AccountSheetProvider({
   const [open, setOpen] = useState(false);
   const value = useMemo(() => ({ openAccount: () => setOpen(true) }), []);
 
+  const { push } = useToast();
+  useSaatTerpasang(
+    useCallback(() => {
+      push({ message: 'Keuanganku sudah terpasang.', icon: 'centang' });
+    }, [push]),
+  );
+
   return (
     <AccountContext.Provider value={value}>
       {children}
@@ -56,51 +75,115 @@ export function AccountSheet({
   onClose: () => void;
   email: string;
 }) {
+  const [, aksiKeluar, keluar] = useActionState(logout, undefined);
+
   return (
     <Sheet open={open} onClose={onClose} title="Akun" variant="auto">
-      <div className="grid gap-5">
-        <div
-          className="acc-enter flex min-w-0 items-center gap-3"
-          style={{ '--i': 0 } as CSSProperties}
-        >
-          <Avatar email={email} size={44} />
-          <div className="grid min-w-0 gap-0.5">
-            <span
-              className="truncate text-body-strong text-fg"
-              title={email}
-            >
-              {email}
-            </span>
-            <span className="text-label text-fg-muted">Masuk dengan email</span>
-          </div>
+      <div
+        className="acc-enter mb-5 flex min-w-0 items-center gap-3"
+        style={{ '--i': 0 } as CSSProperties}
+      >
+        <Avatar email={email} size={44} />
+        <div className="grid min-w-0 gap-0.5">
+          <span className="truncate text-body-strong text-fg" title={email}>
+            {email}
+          </span>
+          <span className="text-label text-fg-muted">Masuk dengan email</span>
         </div>
+      </div>
 
-        {/* Baris Pasang diisi di langkah Akun. */}
+      <BarisPasang disabled={keluar} />
 
-        <div className="acc-enter" style={{ '--i': 2 } as CSSProperties}>
-          <form action={logout}>
-            <KeluarButton />
-          </form>
-        </div>
+      <div className="acc-enter" style={{ '--i': 2 } as CSSProperties}>
+        <form action={aksiKeluar}>
+          <Button
+            type="submit"
+            variant="secondary"
+            size="l"
+            icon="keluar"
+            block
+            loading={keluar}
+          >
+            Keluar
+          </Button>
+        </form>
       </div>
     </Sheet>
   );
 }
 
-// Status form cuma bisa dibaca dari anak form-nya.
-function KeluarButton() {
-  const { pending } = useFormStatus();
+const PASANG = {
+  'layar-utama': {
+    judul: 'Pasang di layar utama',
+    isi: 'Buka Keuanganku langsung dari layar utama, seperti aplikasi lain.',
+    tombol: true,
+  },
+  komputer: {
+    judul: 'Pasang di komputer',
+    isi: 'Buka Keuanganku di jendela sendiri, tanpa tab browser.',
+    tombol: true,
+  },
+  'petunjuk-ios': {
+    judul: 'Pasang di layar utama',
+    isi: 'Di Safari, ketuk Bagikan, lalu pilih Tambah ke Layar Utama.',
+    tombol: false,
+  },
+};
+
+// Gak dirender kalau sudah terpasang atau browsernya gak bisa memasang.
+function BarisPasang({ disabled }: { disabled: boolean }) {
+  const { status, pasang } = useInstallPrompt();
+  const kurang = usePrefersReducedMotion();
+  const teks =
+    status === 'belum-tahu' || status === 'terpasang' ? null : PASANG[status];
 
   return (
-    <Button
-      type="submit"
-      variant="secondary"
-      size="l"
-      icon="keluar"
-      block
-      loading={pending}
-    >
-      Keluar
-    </Button>
+    <AnimatePresence initial={false}>
+      {teks ? (
+        // Barisnya hilang dulu, baru tingginya nutup. Pakai height karena
+        // tinggi sheet ikut berubah, transform doang bakal bikin loncat.
+        <motion.div
+          key="pasang"
+          exit={
+            kurang
+              ? { opacity: 0, transition: keluarCepat }
+              : {
+                  height: 0,
+                  transition: { ...smooth, delay: DUR.fast / 1000 },
+                }
+          }
+        >
+          <motion.div
+            exit={
+              kurang
+                ? undefined
+                : { opacity: 0, scale: 0.96, transition: keluarCepat }
+            }
+            className="pb-5"
+          >
+            <div
+              className="acc-enter grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-control border border-line-strong p-4"
+              style={{ '--i': 1 } as CSSProperties}
+            >
+              <Icon name="beranda" size={20} className="text-fg-muted" />
+              <div className="grid min-w-0 gap-0.5">
+                <span className="text-body-strong text-fg">{teks.judul}</span>
+                <span className="text-label text-fg-muted">{teks.isi}</span>
+              </div>
+              {teks.tombol ? (
+                <Button
+                  variant="secondary"
+                  size="s"
+                  disabled={disabled}
+                  onClick={pasang}
+                >
+                  Pasang
+                </Button>
+              ) : null}
+            </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }

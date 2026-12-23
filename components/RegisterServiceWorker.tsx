@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+// Ikut dimuat di sini biar event pasang ketangkep dari halaman mana pun.
+import '@/lib/use-install-prompt';
 
 // Register service worker manual di client. Guard SSR & fitur support
 // biar gak throw pas dipanggil dari server. Pas SW baru activate,
