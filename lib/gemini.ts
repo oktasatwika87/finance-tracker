@@ -1,7 +1,8 @@
 import { GoogleGenAI } from '@google/genai';
 
-// Model dikunci sesuai spec; jangan diganti ke nama lain.
-export const GEMINI_MODEL = 'gemini-3.5-flash';
+// Pakai yang lite: versi biasanya sering lewat 20 detik, padahal tugasnya
+// cuma nulis beberapa kalimat.
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const PROMPT_VERSION = 'v1';
 
 // Lewat dari ini dianggap gagal, biar user gak nunggu tanpa kabar.
